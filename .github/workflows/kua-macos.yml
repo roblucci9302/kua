@@ -1,0 +1,128 @@
+name: Kua - macOS x64
+
+# Construction a la demande uniquement : ni planification, ni push.
+on:
+  workflow_dispatch: {}
+
+env:
+  APP_NAME: Kua
+  BINARY_NAME: kua
+  GH_REPO_PATH: ${{ github.repository }}
+  ORG_NAME: Kua
+  OS_NAME: osx
+  VSCODE_ARCH: x64
+  VSCODE_QUALITY: stable
+  MAX_OLD_SPACE_SIZE: 12288
+  # pas d'URL de mise a jour dans product.json, et update.mode vaut "none" par defaut
+  DISABLE_UPDATE: "yes"
+  # ni outil de tunnel, ni serveurs distants : l'application seule
+  SHOULD_BUILD_CLI: "no"
+  SHOULD_BUILD_REH: "no"
+  SHOULD_BUILD_REH_WEB: "no"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 150
+    env:
+      APP_PATH: VSCode-darwin-x64/Kua.app
+      ZIP_NAME: Kua-darwin-x64.zip
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js environment
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Setup Python 3
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.11'
+
+      - name: Verifier que les noms du workflow et de kua/product.json concordent
+        run: |
+          jq -e --arg app "${APP_NAME}" --arg bin "${BINARY_NAME}" \
+            '.nameShort == $app and .nameLong == $app and .applicationName == $bin' kua/product.json
+
+      - name: Clone VSCode repo
+        run: . get_repo.sh
+
+      - name: Build
+        env:
+          SHOULD_BUILD: "yes"
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./build.sh
+
+      - name: Integrer l'extension de Kilo (provisoire)
+        run: ./kua/integrer_kilo.sh "${APP_PATH}"
+
+      # Signature ad hoc : aucun certificat, aucune notarisation.
+      - name: Signer ad hoc
+        run: |
+          codesign --force --deep --sign - "${APP_PATH}"
+          codesign --verify --deep --verbose=2 "${APP_PATH}"
+
+      - name: Empaqueter
+        run: |
+          mkdir -p assets
+          ditto -c -k --sequesterRsrc --keepParent "${APP_PATH}" "assets/${ZIP_NAME}"
+          ls -l assets
+          shasum -a 256 "assets/${ZIP_NAME}"
+
+      - name: Deposer l'artefact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: Kua-darwin-x64
+          path: assets/Kua-darwin-x64.zip
+          archive: false
+          retention-days: 7
+          if-no-files-found: error
+
+      # Apres le depot : un nom faux rend le run rouge, mais l'artefact reste lisible.
+      - name: Verifier les noms, les mises a jour et l'extension
+        run: |
+          PLIST="${APP_PATH}/Contents/Info.plist"
+          PRODUCT="${APP_PATH}/Contents/Resources/app/product.json"
+          lire() { /usr/libexec/PlistBuddy -c "Print :$1" "${PLIST}"; }
+          ECHEC=0
+          attendre() {
+            echo "$1 = $2 (attendu : $3)"
+            if [[ "$2" != "$3" ]]; then ECHEC=1; fi
+          }
+
+          attendre CFBundleName "$( lire CFBundleName )" "Kua"
+          attendre CFBundleExecutable "$( lire CFBundleExecutable )" "Kua"
+          attendre CFBundleIdentifier "$( lire CFBundleIdentifier )" "com.kua.Kua"
+          attendre nameShort "$( jq -r '.nameShort' "${PRODUCT}" )" "Kua"
+          attendre applicationName "$( jq -r '.applicationName' "${PRODUCT}" )" "kua"
+          attendre dataFolderName "$( jq -r '.dataFolderName' "${PRODUCT}" )" ".kua"
+          attendre sharedDataFolderName "$( jq -r '.sharedDataFolderName' "${PRODUCT}" )" ".kua-shared"
+          attendre urlProtocol "$( jq -r '.urlProtocol' "${PRODUCT}" )" "kua"
+          attendre updateUrl "$( jq -r '.updateUrl // "absent"' "${PRODUCT}" )" "absent"
+          attendre kilo "$( jq -r '.version' "${APP_PATH}/Contents/Resources/app/extensions/kilocode.kilo-code/package.json" )" "7.8.40"
+
+          if [[ ! -x "${APP_PATH}/Contents/MacOS/Kua" ]]; then
+            echo "Executable Contents/MacOS/Kua absent"
+            ECHEC=1
+          fi
+
+          if [[ ! -f "${APP_PATH}/Contents/Resources/app/bin/kua" ]]; then
+            echo "Commande Contents/Resources/app/bin/kua absente"
+            ECHEC=1
+          fi
+
+          # Restes du nom d'origine : signales, non bloquants.
+          if grep -i "codium" "${PLIST}"; then
+            echo "::warning::Info.plist contient encore le nom d'origine"
+          fi
+
+          jq '{nameShort, nameLong, applicationName, dataFolderName, sharedDataFolderName, urlProtocol, darwinBundleIdentifier, updateUrl, downloadUrl, extensionsGallery, reportIssueUrl, licenseUrl, version, release, commit, quality}' "${PRODUCT}"
+
+          exit "${ECHEC}"
