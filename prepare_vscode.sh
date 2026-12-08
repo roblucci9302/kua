@@ -132,6 +132,17 @@ cat product.json
 # include common functions
 . ../utils.sh
 
+# kua_change: start - noms et identifiants de Kua, voir KUA.md
+# kua/product.json l'emporte sur les valeurs fixees plus haut (nameShort, applicationName, ...)
+if [[ -f "../kua/product.json" ]]; then
+  jsonTmp=$( jq -s '.[0] * .[1]' product.json ../kua/product.json )
+  echo "${jsonTmp}" > product.json && unset jsonTmp
+
+  setpath "product" "licenseUrl" "https://github.com/${GH_REPO_PATH}/blob/HEAD/LICENSE"
+  setpath "product" "reportIssueUrl" "https://github.com/${GH_REPO_PATH}/issues/new"
+fi
+# kua_change: end
+
 # {{{ apply patches
 
 echo "APP_NAME=\"${APP_NAME}\""
@@ -246,8 +257,10 @@ replace "s|\\[\\/\\* BUILTIN_ANNOUNCEMENTS \\*\\/\\]|$( tr -d '\n' < ../announce
 
 ../undo_telemetry.sh
 
-replace 's|Microsoft Corporation|VSCodium|' build/lib/electron.ts
-replace 's|([0-9]) Microsoft|\1 VSCodium|' build/lib/electron.ts
+# kua_change: start - ORG_NAME (defaut VSCodium) au lieu du nom en dur, pour Info.plist
+replace "s|Microsoft Corporation|${ORG_NAME}|" build/lib/electron.ts
+replace "s|([0-9]) Microsoft|\\1 ${ORG_NAME}|" build/lib/electron.ts
+# kua_change: end
 
 if [[ "${OS_NAME}" == "linux" ]]; then
   # microsoft adds their apt repo to sources

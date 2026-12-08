@@ -1,0 +1,12 @@
+{
+  "nameShort": "Kua",
+  "nameLong": "Kua",
+  "applicationName": "kua",
+  "dataFolderName": ".kua",
+  "sharedDataFolderName": ".kua-shared",
+  "urlProtocol": "kua",
+  "darwinBundleIdentifier": "com.kua.Kua",
+  "serverApplicationName": "kua-server",
+  "serverDataFolderName": ".kua-server",
+  "tunnelApplicationName": "kua-tunnel"
+}
