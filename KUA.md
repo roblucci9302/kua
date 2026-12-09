@@ -10,7 +10,6 @@ Ajouté :
 
 - `.github/workflows/kua-macos.yml` : la seule automatisation du dépôt (lancement à la main).
 - `kua/product.json` : noms et identifiants de Kua, fusionnés par-dessus ceux de VSCodium.
-- `kua/integrer_kilo.sh` : dépose l'extension de Kilo Code dans l'application construite.
 - `KUA.md` : ce fichier.
 
 Modifié (chaque endroit porte un commentaire `kua_change`) :
@@ -41,18 +40,24 @@ par défaut du dépôt : `kua` doit donc être la branche par défaut.
 ```bash
 gh workflow run kua-macos.yml --ref kua
 gh run watch "$(gh run list --workflow kua-macos.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
-gh run download <identifiant du run> --name Kua-darwin-x64
 ```
 
-Le run construit l'application macOS x64 (`Kua.app`), y dépose l'extension de Kilo, la signe
-ad hoc, la dépose en artefact (`Kua-darwin-x64.zip`, gardé 7 jours), puis vérifie les noms.
-La version de VS Code construite est celle de `upstream/stable.json`.
+Le run construit l'application macOS x64 (`Kua.app`), la signe ad hoc, la dépose en artefact
+(`Kua-darwin-x64.zip`, gardé 7 jours), puis vérifie les noms et l'absence d'agent. La version de
+VS Code construite est celle de `upstream/stable.json`. L'application publique est **sans
+agent** : l'agent de Kua est ajouté par un assemblage privé, à partir de cet artefact.
 
-Sur le Mac, après téléchargement par un navigateur :
+Récupérer l'application : **jamais `gh run download`**, qui perd les liens symboliques et casse
+l'application. Prendre l'archive brute par l'API et la décompresser avec `ditto` :
 
 ```bash
-ditto -x -k Kua-darwin-x64.zip . && xattr -dr com.apple.quarantine Kua.app
+ID=$(gh api repos/{owner}/{repo}/actions/runs/<identifiant du run>/artifacts --jq '.artifacts[0].id')
+gh api repos/{owner}/{repo}/actions/artifacts/$ID/zip > Kua-darwin-x64.zip
+ditto -x -k Kua-darwin-x64.zip . && codesign --verify --deep Kua.app
 ```
+
+Après un téléchargement par un navigateur, retirer aussi la quarantaine :
+`xattr -dr com.apple.quarantine Kua.app`.
 
 Kua doit écrire dans `~/Library/Application Support/Kua`, `~/.kua` et `~/.kua-shared` (à constater
 au premier lancement).
@@ -75,8 +80,6 @@ construction.
 
 - **L'icône** est celle de VSCodium (`src/stable/resources/darwin/*.icns`) : à remplacer avant
   toute diffusion.
-- **L'extension de Kilo** (7.8.40, darwin-x64, prise sur Open VSX, SHA-256 vérifié) : notre
-  propre version de l'agent la remplacera.
 - **La signature ad hoc** : ni certificat ni notarisation, donc pas de diffusion publique.
 - **L'identifiant `com.kua.Kua`** et le protocole `kua://` : à confirmer avant diffusion, les
   changer ensuite fait perdre les réglages des utilisateurs.

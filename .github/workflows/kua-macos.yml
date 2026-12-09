@@ -60,9 +60,6 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./build.sh
 
-      - name: Integrer l'extension de Kilo (provisoire)
-        run: ./kua/integrer_kilo.sh "${APP_PATH}"
-
       # Signature ad hoc : aucun certificat, aucune notarisation.
       - name: Signer ad hoc
         run: |
@@ -86,7 +83,7 @@ jobs:
           if-no-files-found: error
 
       # Apres le depot : un nom faux rend le run rouge, mais l'artefact reste lisible.
-      - name: Verifier les noms, les mises a jour et l'extension
+      - name: Verifier les noms, les mises a jour et l'absence d'agent
         run: |
           PLIST="${APP_PATH}/Contents/Info.plist"
           PRODUCT="${APP_PATH}/Contents/Resources/app/product.json"
@@ -106,7 +103,6 @@ jobs:
           attendre sharedDataFolderName "$( jq -r '.sharedDataFolderName' "${PRODUCT}" )" ".kua-shared"
           attendre urlProtocol "$( jq -r '.urlProtocol' "${PRODUCT}" )" "kua"
           attendre updateUrl "$( jq -r '.updateUrl // "absent"' "${PRODUCT}" )" "absent"
-          attendre kilo "$( jq -r '.version' "${APP_PATH}/Contents/Resources/app/extensions/kilocode.kilo-code/package.json" )" "7.8.40"
 
           if [[ ! -x "${APP_PATH}/Contents/MacOS/Kua" ]]; then
             echo "Executable Contents/MacOS/Kua absent"
@@ -115,6 +111,12 @@ jobs:
 
           if [[ ! -f "${APP_PATH}/Contents/Resources/app/bin/kua" ]]; then
             echo "Commande Contents/Resources/app/bin/kua absente"
+            ECHEC=1
+          fi
+
+          # L'agent est ajoute par un assemblage prive, jamais par cette construction.
+          if [[ -e "${APP_PATH}/Contents/Resources/app/extensions/kilocode.kilo-code" ]]; then
+            echo "Extension kilocode.kilo-code presente : l'application publique doit etre sans agent"
             ECHEC=1
           fi
 
