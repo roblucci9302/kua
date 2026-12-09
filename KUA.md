@@ -9,7 +9,21 @@ VS Code. La branche `kua` suit la branche `master` de VSCodium et n'y ajoute que
 Ajouté :
 
 - `.github/workflows/kua-macos.yml` : la seule automatisation du dépôt (lancement à la main).
-- `kua/product.json` : noms et identifiants de Kua, fusionnés par-dessus ceux de VSCodium.
+- `kua/product.json` : noms et identifiants de Kua, fusionnés par-dessus ceux de VSCodium. Il
+  coupe aussi les services de Microsoft et de GitHub nommés dans `product.json` : les adresses
+  de `defaultChatAgent` (`*Url`, Copilot) vont vers l'adresse morte `http://127.0.0.1:9`, la
+  structure restant (sans elle l'éditeur plante) ; `voiceWsUrl` vers `wss://127.0.0.1:9` ;
+  `extensionAllowedBadgeProviders` est la liste de VS Code sans les domaines de Microsoft
+  (`cla.opensource.microsoft.com`, `dev.azure.com`, `marketplace.visualstudio.com`,
+  `visualstudio.com`). La fusion `jq '.[0] * .[1]'` remplace les tableaux et fusionne les
+  objets : reprendre la liste de badges de l'amont à chaque mise à jour.
+- `patches/user/kua-recherche-sans-bing.patch` : le réglage `workbench.browser.searchEngine`
+  (navigateur intégré) vaut `none` par défaut au lieu de `bing`
+  (`src/vs/workbench/contrib/browserView/electron-browser/features/browserSearchFeatures.ts`).
+- `patches/user/kua-serveur-distant-mort.patch` : `serverDownloadUrlTemplate` vers
+  `http://127.0.0.1:9`. La valeur est écrite à l'empaquetage par `patches/00-remote-add-url.patch`
+  de VSCodium (`build/gulpfile.vscode.ts`), après `product.json` : ce correctif s'applique par-dessus
+  et doit être repris si celui de VSCodium change.
 - `KUA.md` : ce fichier.
 
 Modifié (chaque endroit porte un commentaire `kua_change`) :
@@ -29,6 +43,9 @@ Retiré, pour qu'aucune automatisation de VSCodium ne tourne ici :
 - `.github/workflows/lint-*.yml` (2) : se lancent à chaque push et à chaque demande de fusion.
 - `.github/dependabot.yml` : ouvre des demandes de fusion chaque semaine.
 
+Les correctifs de `patches/user/` sont appliqués par `prepare_vscode.sh` de l'amont, après les
+siens ; chacun porte `kua_change` dans le code de VS Code qu'il modifie.
+
 Tout le reste est celui de l'amont : correctifs de `patches/`, magasin d'extensions Open VSX,
 télémétrie coupée.
 
@@ -43,7 +60,9 @@ gh run watch "$(gh run list --workflow kua-macos.yml --limit 1 --json databaseId
 ```
 
 Le run construit l'application macOS x64 (`Kua.app`), la signe ad hoc, la dépose en artefact
-(`Kua-darwin-x64.zip`, gardé 7 jours), puis vérifie les noms et l'absence d'agent. La version de
+(`Kua-darwin-x64.zip`, gardé 7 jours), dépose un petit artefact de contrôle `controle-editeur`
+(gardé 30 jours : `product.json` final et `out/vs/workbench/workbench.desktop.main.js`), puis
+vérifie les noms et l'absence d'agent. La version de
 VS Code construite est celle de `upstream/stable.json`. L'application publique est **sans
 agent** : l'agent de Kua est ajouté par un assemblage privé, à partir de cet artefact.
 

@@ -82,6 +82,18 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+      # Petit artefact de controle : le product.json
+      # final et le workbench construit, a controler sans telecharger l'application entiere.
+      - name: Deposer l'artefact de controle
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: controle-editeur
+          path: |
+            ${{ env.APP_PATH }}/Contents/Resources/app/product.json
+            ${{ env.APP_PATH }}/Contents/Resources/app/out/vs/workbench/workbench.desktop.main.js
+          retention-days: 30
+          if-no-files-found: error
+
       # Apres le depot : un nom faux rend le run rouge, mais l'artefact reste lisible.
       - name: Verifier les noms, les mises a jour et l'absence d'agent
         run: |
