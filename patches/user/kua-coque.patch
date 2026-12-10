@@ -1,0 +1,269 @@
+diff --git a/src/vs/platform/window/common/window.ts b/src/vs/platform/window/common/window.ts
+index 7e31cd3..f694a8f 100644
+--- a/src/vs/platform/window/common/window.ts
++++ b/src/vs/platform/window/common/window.ts
+@@ -383,7 +383,7 @@ export function getWindowControlsStyle(configurationService: IConfigurationServi
+ 	return WindowControlsStyle.NATIVE; // default to native on all OS
+ }
+ 
+-export const DEFAULT_CUSTOM_TITLEBAR_HEIGHT = 35; // includes space for command center
++export const DEFAULT_CUSTOM_TITLEBAR_HEIGHT = 40; // includes space for command center // kua_change: barre de titre de Kua à 40 px (design system § 3)
+ 
+ /** Centers macOS traffic lights vertically, optionally keeping their horizontal inset independent of height. */
+ export function getMacOSWindowControlsPosition(height: number, osVersion: string, horizontalInset?: number): IPoint | null {
+diff --git a/src/vs/workbench/browser/layout.ts b/src/vs/workbench/browser/layout.ts
+index 75f9238..0a1138b 100644
+--- a/src/vs/workbench/browser/layout.ts
++++ b/src/vs/workbench/browser/layout.ts
+@@ -51,6 +51,7 @@ import { ITelemetryService } from '../../platform/telemetry/common/telemetry.js'
+ import { IAuxiliaryWindowService } from '../services/auxiliaryWindow/browser/auxiliaryWindowService.js';
+ import { CodeWindow, mainWindow } from '../../base/browser/window.js';
+ import { localize } from '../../nls.js';
++import { kuaLargeursParDefaut } from '../common/kuaCoque.js'; // kua_change: largeurs par défaut de Kua
+ 
+ //#region Layout Implementation
+ 
+@@ -3023,9 +3024,10 @@ class LayoutStateModel extends Disposable {
+ 		const auxiliaryBarForceMaximized = this.configurationService.getValue(WorkbenchLayoutSettings.AUXILIARYBAR_FORCE_MAXIMIZED);
+ 		const workbenchState = this.contextService.getWorkbenchState();
+ 		const mainContainerDimension = configuration.mainContainerDimension;
+-		LayoutStateKeys.SIDEBAR_SIZE.defaultValue = Math.min(300, mainContainerDimension.width / 4);
++		const kuaLargeurs = kuaLargeursParDefaut(mainContainerDimension.width); // kua_change: barre latérale 232 px, agent 372 px
++		LayoutStateKeys.SIDEBAR_SIZE.defaultValue = kuaLargeurs.laterale; // kua_change: au lieu de Math.min(300, largeur / 4)
+ 		LayoutStateKeys.SIDEBAR_HIDDEN.defaultValue = workbenchState === WorkbenchState.EMPTY || auxiliaryBarForceMaximized === true;
+-		LayoutStateKeys.AUXILIARYBAR_SIZE.defaultValue = auxiliaryBarForceMaximized ? Math.max(300, mainContainerDimension.width / 2) : Math.min(300, mainContainerDimension.width / 4);
++		LayoutStateKeys.AUXILIARYBAR_SIZE.defaultValue = auxiliaryBarForceMaximized ? Math.max(300, mainContainerDimension.width / 2) : kuaLargeurs.agent; // kua_change: au lieu de Math.min(300, largeur / 4)
+ 		LayoutStateKeys.AUXILIARYBAR_HIDDEN.defaultValue = (() => {
+ 			if (isWeb && !this.environmentService.remoteAuthority) {
+ 				return true; // not required in web if unsupported
+@@ -3122,8 +3124,9 @@ class LayoutStateModel extends Disposable {
+ 
+ 		// Restrict auxiliary bar size in case of small window dimensions
+ 		if (this.isNew[StorageScope.WORKSPACE] && configuration.mainContainerDimension.width <= DEFAULT_WORKSPACE_WINDOW_DIMENSIONS.width) {
+-			this.setInitializationValue(LayoutStateKeys.SIDEBAR_SIZE, Math.min(300, configuration.mainContainerDimension.width / 4));
+-			this.setInitializationValue(LayoutStateKeys.AUXILIARYBAR_SIZE, Math.min(300, configuration.mainContainerDimension.width / 4));
++			const kuaLargeurs = kuaLargeursParDefaut(configuration.mainContainerDimension.width); // kua_change: largeurs de Kua, réduites si la fenêtre est étroite
++			this.setInitializationValue(LayoutStateKeys.SIDEBAR_SIZE, kuaLargeurs.laterale); // kua_change
++			this.setInitializationValue(LayoutStateKeys.AUXILIARYBAR_SIZE, kuaLargeurs.agent); // kua_change
+ 		}
+ 	}
+ 
+diff --git a/src/vs/workbench/browser/part.ts b/src/vs/workbench/browser/part.ts
+index dc34751..08e7580 100644
+--- a/src/vs/workbench/browser/part.ts
++++ b/src/vs/workbench/browser/part.ts
+@@ -19,6 +19,7 @@ export interface IPartOptions {
+ 	readonly hasTitle?: boolean;
+ 	readonly borderWidth?: () => number;
+ 	readonly titleHeight?: () => number | undefined;
++	readonly headerHeight?: () => number | undefined; // kua_change: hauteur de l'en-tête réglable comme celle du titre (onglets de la barre latérale de Kua)
+ }
+ 
+ export interface ILayoutContentResult {
+@@ -244,7 +245,7 @@ class PartLayout {
+ 		// Header Size: Width (Fill), Height (Variable)
+ 		let headerSize: Dimension;
+ 		if (this.headerVisible) {
+-			const headerHeight = this.layoutService.isFloatingPanelsEnabled() ? PartLayout.AREA_HEIGHT_MODERN_UI : PartLayout.HEADER_HEIGHT;
++			const headerHeight = this.options.headerHeight?.() ?? (this.layoutService.isFloatingPanelsEnabled() ? PartLayout.AREA_HEIGHT_MODERN_UI : PartLayout.HEADER_HEIGHT); // kua_change: option headerHeight
+ 			headerSize = new Dimension(width, Math.min(height, headerHeight));
+ 		} else {
+ 			headerSize = Dimension.None;
+diff --git a/src/vs/workbench/browser/parts/auxiliarybar/auxiliaryBarPart.ts b/src/vs/workbench/browser/parts/auxiliarybar/auxiliaryBarPart.ts
+index 9d224fb..9f047c1 100644
+--- a/src/vs/workbench/browser/parts/auxiliarybar/auxiliaryBarPart.ts
++++ b/src/vs/workbench/browser/parts/auxiliarybar/auxiliaryBarPart.ts
+@@ -36,6 +36,7 @@ import { VisibleViewContainersTracker } from '../visibleViewContainersTracker.js
+ import { Extensions } from '../../panecomposite.js';
+ import { IToolBarResponsiveBehaviorOptions } from '../../../../base/browser/ui/toolbar/toolbar.js';
+ import { FONT, getFontSize, updateSidebarSize } from '../../../../base/common/font.js';
++import { kuaHauteurEnTeteAgent } from '../../../common/kuaCoque.js'; // kua_change: en-tête de l'agent
+ import { SidebarPart } from '../sidebar/sidebarPart.js';
+ 
+ interface IAuxiliaryBarPartConfiguration {
+@@ -106,6 +107,7 @@ export class AuxiliaryBarPart extends AbstractPaneCompositePart {
+ 				hasTitle: true,
+ 				trailingSeparator: true,
+ 				borderWidth: () => (this.getColor(SIDE_BAR_BORDER) || this.getColor(contrastBorder)) ? 1 : 0,
++				titleHeight: () => kuaHauteurEnTeteAgent(), // kua_change: en-tête de l'agent à 40 px
+ 			},
+ 			AuxiliaryBarPart.activeViewSettingsKey,
+ 			ActiveAuxiliaryContext.bindTo(contextKeyService),
+diff --git a/src/vs/workbench/browser/parts/editor/editorTabsControl.ts b/src/vs/workbench/browser/parts/editor/editorTabsControl.ts
+index 34a87f4..d947271 100644
+--- a/src/vs/workbench/browser/parts/editor/editorTabsControl.ts
++++ b/src/vs/workbench/browser/parts/editor/editorTabsControl.ts
+@@ -48,6 +48,7 @@ import { MarkdownString } from '../../../../base/common/htmlContent.js';
+ import { IManagedHoverTooltipMarkdownString } from '../../../../base/browser/ui/hover/hover.js';
+ import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
+ import { FONT, getFontSize, updateTabsSize } from '../../../../base/common/font.js';
++import { kuaHauteurOngletsFichiers } from '../../../common/kuaCoque.js'; // kua_change: onglets de fichiers de Kua
+ import { applyDragImage } from '../../../../base/browser/ui/dnd/dnd.js';
+ import { EditorAddTabControl } from './editorAddTabControl.js';
+ 
+@@ -105,7 +106,7 @@ export abstract class EditorTabsControl extends Themable implements IEditorTabsC
+ 
+ 	private static get EDITOR_TAB_HEIGHT() {
+ 		return {
+-			normal: FONT.tabsSize35,
++			normal: kuaHauteurOngletsFichiers(), // kua_change: onglets de fichiers à 36 px (au lieu de FONT.tabsSize35)
+ 			compact: FONT.tabsSize22,
+ 			modernUI: FONT.tabsSize32,
+ 			modernUICompact: FONT.tabsSize28,
+diff --git a/src/vs/workbench/browser/parts/paneCompositeBar.ts b/src/vs/workbench/browser/parts/paneCompositeBar.ts
+index ee76b0e..82f1d72 100644
+--- a/src/vs/workbench/browser/parts/paneCompositeBar.ts
++++ b/src/vs/workbench/browser/parts/paneCompositeBar.ts
+@@ -31,6 +31,7 @@ import { GestureEvent } from '../../../base/browser/touch.js';
+ import { IPaneCompositePart } from './paneCompositePart.js';
+ import { IConfigurationService } from '../../../platform/configuration/common/configuration.js';
+ import { IViewsService } from '../../services/views/common/viewsService.js';
++import { kuaLibelleOngletLateral } from '../../common/kuaCoque.js'; // kua_change: onglets texte de la barre latérale
+ 
+ interface IPlaceholderViewContainer {
+ 	readonly id: string;
+@@ -73,6 +74,7 @@ export interface IPaneCompositeBarOptions {
+ 	readonly placeholderViewContainersKey: string;
+ 	readonly viewContainersWorkspaceStateKey: string;
+ 	readonly icon: boolean;
++	readonly kuaOngletsTexte?: boolean; // kua_change: seulement les conteneurs de KUA_ONGLETS_LATERAUX, sous leur libellé de Kua
+ 	readonly compact?: boolean;
+ 	readonly iconSize: number;
+ 	readonly recomputeSizes: boolean;
+@@ -417,7 +419,8 @@ export class PaneCompositeBar extends Disposable {
+ 			}
+ 		}
+ 
+-		return { id, name, classNames, iconUrl, keybindingId };
++		const libelleKua = this.options.kuaOngletsTexte ? kuaLibelleOngletLateral(id) : undefined; // kua_change: libellé de l'onglet
++		return { id, name: libelleKua ?? name, classNames, iconUrl, keybindingId }; // kua_change: libellé de l'onglet
+ 	}
+ 
+ 	private showOrHideViewContainer(viewContainer: ViewContainer): void {
+@@ -438,6 +441,10 @@ export class PaneCompositeBar extends Disposable {
+ 		const viewContainer = isString(viewContainerOrId) ? this.getViewContainer(viewContainerOrId) : viewContainerOrId;
+ 		const viewContainerId = isString(viewContainerOrId) ? viewContainerOrId : viewContainerOrId.id;
+ 
++		if (this.kuaSansOnglet(viewContainerId)) {
++			return true; // kua_change: les autres conteneurs n'ont pas d'onglet (ils restent ouvrables par leurs commandes)
++		}
++
+ 		if (viewContainer) {
+ 			if (viewContainer.hideIfEmpty) {
+ 				if (this.viewService.isViewContainerActive(viewContainerId)) {
+@@ -466,9 +473,18 @@ export class PaneCompositeBar extends Disposable {
+ 	}
+ 
+ 	private addComposite(viewContainer: ViewContainer): void {
++		if (this.kuaSansOnglet(viewContainer.id)) {
++			return; // kua_change: aucun onglet pour ce conteneur, même ouvert par sa commande
++		}
+ 		this.compositeBar.addComposite({ id: viewContainer.id, name: typeof viewContainer.title === 'string' ? viewContainer.title : viewContainer.title.value, order: viewContainer.order, requestedIndex: viewContainer.requestedIndex });
+ 	}
+ 
++	// kua_change: start - vrai si la barre montre les onglets texte de Kua et que ce conteneur n'en fait pas partie
++	private kuaSansOnglet(viewContainerId: string): boolean {
++		return !!this.options.kuaOngletsTexte && !kuaLibelleOngletLateral(viewContainerId);
++	}
++	// kua_change: end
++
+ 	private hideComposite(compositeId: string): void {
+ 		this.compositeBar.hideComposite(compositeId);
+ 
+@@ -545,7 +561,7 @@ export class PaneCompositeBar extends Disposable {
+ 				name: cachedViewContainer.name,
+ 				order: cachedViewContainer.order,
+ 				pinned: cachedViewContainer.pinned,
+-				visible: cachedViewContainer.visible && !!this.getViewContainer(cachedViewContainer.id),
++				visible: cachedViewContainer.visible && !!this.getViewContainer(cachedViewContainer.id) && !this.kuaSansOnglet(cachedViewContainer.id), // kua_change: onglets de Kua seulement
+ 			});
+ 		}
+ 
+diff --git a/src/vs/workbench/browser/parts/panel/panelPart.ts b/src/vs/workbench/browser/parts/panel/panelPart.ts
+index 053810e..59f458d 100644
+--- a/src/vs/workbench/browser/parts/panel/panelPart.ts
++++ b/src/vs/workbench/browser/parts/panel/panelPart.ts
+@@ -33,6 +33,7 @@ import { IHoverService } from '../../../../platform/hover/browser/hover.js';
+ import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
+ import { Extensions } from '../../panecomposite.js';
+ import { FONT, getFontSize, updatePanelSize as updateBottomPaneSize } from '../../../../base/common/font.js';
++import { kuaHauteurEnTetePanneau } from '../../../common/kuaCoque.js'; // kua_change: en-tête du panneau du bas
+ 
+ export class PanelPart extends AbstractPaneCompositePart {
+ 
+@@ -86,7 +87,7 @@ export class PanelPart extends AbstractPaneCompositePart {
+ 	) {
+ 		super(
+ 			Parts.PANEL_PART,
+-			{ hasTitle: true, trailingSeparator: true },
++			{ hasTitle: true, trailingSeparator: true, titleHeight: () => kuaHauteurEnTetePanneau() }, // kua_change: en-tête du panneau à 32 px
+ 			PanelPart.activePanelSettingsKey,
+ 			ActivePanelContext.bindTo(contextKeyService),
+ 			PanelFocusContext.bindTo(contextKeyService),
+diff --git a/src/vs/workbench/browser/parts/sidebar/sidebarPart.ts b/src/vs/workbench/browser/parts/sidebar/sidebarPart.ts
+index d8e5559..05696a5 100644
+--- a/src/vs/workbench/browser/parts/sidebar/sidebarPart.ts
++++ b/src/vs/workbench/browser/parts/sidebar/sidebarPart.ts
+@@ -37,6 +37,7 @@ import { IHoverService } from '../../../../platform/hover/browser/hover.js';
+ import { VisibleViewContainersTracker } from '../visibleViewContainersTracker.js';
+ import { Extensions } from '../../panecomposite.js';
+ import { FONT, getFontSize, updateSidebarSize } from '../../../../base/common/font.js';
++import { kuaHauteurOngletsLateraux } from '../../../common/kuaCoque.js'; // kua_change: en-tête des onglets de Kua
+ 
+ const PRIMARY_SIDE_BAR_SASH_CLASS = 'primary-sidebar-sash';
+ 
+@@ -93,7 +94,7 @@ export class SidebarPart extends AbstractPaneCompositePart {
+ 	) {
+ 		super(
+ 			Parts.SIDEBAR_PART,
+-			{ hasTitle: true, trailingSeparator: false, borderWidth: () => (this.getColor(SIDE_BAR_BORDER) || this.getColor(contrastBorder)) ? 1 : 0 },
++			{ hasTitle: true, trailingSeparator: false, borderWidth: () => (this.getColor(SIDE_BAR_BORDER) || this.getColor(contrastBorder)) ? 1 : 0, headerHeight: () => kuaHauteurOngletsLateraux() }, // kua_change: en-tête des onglets à 36 px
+ 			SidebarPart.activeViewletSettingsKey,
+ 			ActiveViewletContext.bindTo(contextKeyService),
+ 			SidebarFocusContext.bindTo(contextKeyService),
+@@ -224,7 +225,8 @@ export class SidebarPart extends AbstractPaneCompositePart {
+ 			pinnedViewContainersKey: ActivitybarPart.pinnedViewContainersKey,
+ 			placeholderViewContainersKey: ActivitybarPart.placeholderViewContainersKey,
+ 			viewContainersWorkspaceStateKey: ActivitybarPart.viewContainersWorkspaceStateKey,
+-			icon: true,
++			icon: false, // kua_change: onglets texte, sans icône
++			kuaOngletsTexte: true, // kua_change: seulement Fichiers, Recherche, Versions
+ 			orientation: ActionsOrientation.HORIZONTAL,
+ 			recomputeSizes: true,
+ 			activityHoverOptions: {
+diff --git a/src/vs/workbench/browser/parts/statusbar/statusbarPart.ts b/src/vs/workbench/browser/parts/statusbar/statusbarPart.ts
+index 3cc3c2f..39c4a6b 100644
+--- a/src/vs/workbench/browser/parts/statusbar/statusbarPart.ts
++++ b/src/vs/workbench/browser/parts/statusbar/statusbarPart.ts
+@@ -40,6 +40,7 @@ import { isManagedHoverTooltipHTMLElement, isManagedHoverTooltipMarkdownString }
+ import { IHostService } from '../../../services/host/browser/host.js';
+ import { CodeWindow, mainWindow } from '../../../../base/browser/window.js';
+ import { FONT, getFontSize, updateStatusBarSize } from '../../../../base/common/font.js';
++import { kuaHauteurBarreEtat } from '../../../common/kuaCoque.js'; // kua_change: barre d'état de Kua
+ 
+ export interface IStatusbarEntryContainer extends IDisposable {
+ 
+@@ -122,7 +123,7 @@ interface IPendingStatusbarEntry {
+ 
+ class StatusbarPart extends Part implements IStatusbarEntryContainer {
+ 
+-	static get HEIGHT() { return FONT.statusBarSize22; }
++	static get HEIGHT() { return kuaHauteurBarreEtat(); } // kua_change: barre d'état à 24 px (au lieu de FONT.statusBarSize22)
+ 
+ 	/**
+ 	 * Vertical padding reserved around the main status bar under the floating panels
+diff --git a/src/vs/workbench/workbench.desktop.main.ts b/src/vs/workbench/workbench.desktop.main.ts
+index 5278709..8a58a4d 100644
+--- a/src/vs/workbench/workbench.desktop.main.ts
++++ b/src/vs/workbench/workbench.desktop.main.ts
+@@ -221,6 +221,10 @@ import './contrib/keybindingsExport/electron-browser/keybindingsExport.contribut
+ // System-wide (OS global) Keybindings
+ import './contrib/keybindings/electron-browser/systemWideKeybindings.contribution.js';
+ 
++// kua_change: start - la coque de Kua (réglages par défaut, agent à droite, hauteurs)
++import './contrib/kua/browser/kua.contribution.js';
++// kua_change: end
++
+ //#endregion
+ 
+ 

@@ -35,6 +35,36 @@ Ajouté :
   (`workbenchThemeService.ts`, import de `isWeb` retiré). Les thèmes de VS Code restent
   installés. Le tout premier affichage utilise encore les couleurs initiales du clair de VS Code
   (`COLOR_THEME_LIGHT_INITIAL_COLORS`), le temps de charger le thème.
+- `src/stable/src/vs/workbench/common/kuaCoque.ts` : les constantes de la coque de Kua (§ 3 du
+  design system), seul module que les fichiers de VS Code appellent : les trois onglets de la
+  barre latérale et leurs libellés (`workbench.view.explorer` « Fichiers »,
+  `workbench.view.search` « Recherche », `workbench.view.scm` « Versions »), l'identifiant du
+  conteneur de l'agent (`workbench.view.extension.kilo-code-ActivityBar`), les largeurs par
+  défaut (barre latérale 232 px, agent 372 px, réduites dans la même proportion si la fenêtre
+  ne laisse pas 400 px à l'éditeur) et les hauteurs (onglets latéraux 36, onglets de fichiers
+  36, en-tête du panneau 32, en-tête de l'agent 40, barre d'état 24), proportionnelles à la
+  taille de police réglée comme les coefficients de VSCodium (`src/vs/base/common/font.ts`).
+- `src/stable/src/vs/workbench/contrib/kua/browser/kua.contribution.ts` : réglages par défaut
+  (`registerDefaultConfigurations`) : `workbench.activityBar.location` `top`,
+  `workbench.activityBar.autoHide` `true` (la barre de l'agent, seul conteneur, n'a pas de
+  rangée d'onglets), `workbench.secondarySideBar.defaultVisibility` `visible`,
+  `workbench.startupEditor` `none`, `workbench.welcomePage.walkthroughs.openOnInstall` et
+  `workbench.welcomePage.extraAnnouncements` `false`. Une fois les extensions enregistrées, ouvre
+  le conteneur de l'agent dans la barre secondaire si l'espace de travail est neuf ou si le
+  conteneur actif est vide (le Chat de VS Code, coupé), sauf si l'utilisateur a fermé cette
+  barre. `media/kua.css` : les hauteurs CSS correspondantes (mêmes valeurs que `kuaCoque.ts`).
+- `patches/user/kua-coque.patch` : la coque dans les fichiers de VS Code, après les correctifs
+  de VSCodium (`00-ui-custom-font.patch` notamment) : barre de titre à 40 px
+  (`DEFAULT_CUSTOM_TITLEBAR_HEIGHT`, `platform/window/common/window.ts` ; les pastilles de macOS
+  se recentrent d'elles-mêmes, `setSheetOffset` inchangé) ; option `headerHeight` des parties
+  (`browser/part.ts`), utilisée par la barre latérale ; `titleHeight` de la barre secondaire et
+  du panneau ; `StatusbarPart.HEIGHT` et la hauteur `normal` des onglets de fichiers pris dans
+  `kuaCoque.ts` ; barre latérale en onglets texte (`icon: false`) et option `kuaOngletsTexte`
+  de `paneCompositeBar.ts`, qui ne montre que les trois conteneurs de Kua sous leur libellé (les
+  autres restent ouvrables par leurs commandes, sans onglet) ; largeurs par défaut dans
+  `browser/layout.ts` ; import du module `contrib/kua` à la fin de
+  `workbench.desktop.main.ts`. Les essais de `font.test.ts` de VSCodium ne changent pas :
+  `font.ts` n'est pas touché.
 - `KUA.md` : ce fichier.
 
 Modifié (chaque endroit porte un commentaire `kua_change`) :

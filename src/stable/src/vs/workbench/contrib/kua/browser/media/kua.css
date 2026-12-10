@@ -1,0 +1,65 @@
+/*---------------------------------------------------------------------------------------------
+ *  Kua. Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+/*
+ * Hauteurs de la coque de Kua (§ 3 du design system). Chaque valeur est celle du design system
+ * à la taille de police par défaut, proportionnelle à la taille réglée comme les coefficients
+ * de VSCodium. Les mêmes hauteurs sont données à la mise en page par
+ * src/vs/workbench/common/kuaCoque.ts : les garder égales.
+ * Le double .monaco-workbench passe devant les règles de VS Code et de VSCodium quel que soit
+ * l'ordre des feuilles.
+ */
+
+/* Onglets texte en tête de la barre latérale (barre d'activité en haut) : 36 px */
+.monaco-workbench.monaco-workbench .part.sidebar > .header-or-footer {
+	height: calc(var(--vscode-workbench-sidebar-font-size, 13px) * 36 / 13);
+}
+
+.monaco-workbench.monaco-workbench .part.sidebar > .header-or-footer > .composite-bar-container > .composite-bar > .monaco-action-bar {
+	line-height: calc(var(--vscode-workbench-sidebar-font-size, 13px) * 32 / 13); /* 36 moins 2 × 2 px de marge des onglets */
+}
+
+.monaco-workbench.monaco-workbench .part.sidebar > .header-or-footer > .composite-bar-container > .composite-bar > .monaco-action-bar .action-item {
+	text-transform: none; /* « Fichiers », « Recherche », « Versions », écrits tels quels */
+}
+
+/* En-tête de l'agent (barre secondaire) : 40 px */
+.monaco-workbench.monaco-workbench .part.auxiliarybar > .title,
+.monaco-workbench.monaco-workbench .part.auxiliarybar > .title > .title-actions {
+	height: calc(var(--vscode-workbench-sidebar-font-size, 13px) * 40 / 13);
+}
+
+.monaco-workbench.monaco-workbench .part.auxiliarybar > .title > .title-label {
+	line-height: calc(var(--vscode-workbench-sidebar-font-size, 13px) * 40 / 13);
+}
+
+/* En-tête du panneau du bas (terminal) : 32 px */
+.monaco-workbench.monaco-workbench .part.panel > .title,
+.monaco-workbench.monaco-workbench .part.panel > .title > .title-actions {
+	height: calc(var(--vscode-workbench-bottompane-font-size, 13px) * 32 / 13);
+}
+
+.monaco-workbench.monaco-workbench .part.panel > .title > .title-label {
+	line-height: calc(var(--vscode-workbench-bottompane-font-size, 13px) * 32 / 13);
+}
+
+.monaco-workbench.monaco-workbench .part.panel > .title > .composite-bar-container > .composite-bar > .monaco-action-bar {
+	line-height: calc(var(--vscode-workbench-bottompane-font-size, 13px) * 28 / 13); /* 32 moins 2 × 2 px de marge des onglets */
+}
+
+/* Barre d'état : 24 px */
+.monaco-workbench.monaco-workbench .part.statusbar {
+	height: calc(var(--vscode-workbench-statusbar-font-size, 12px) * 24 / 12);
+}
+
+.monaco-workbench.monaco-workbench .part.statusbar > .items-container > .statusbar-item {
+	line-height: calc(var(--vscode-workbench-statusbar-font-size, 12px) * 24 / 12);
+}
+
+/* Onglets de fichiers : 36 px (la hauteur vient de --editor-group-tab-height, posée par
+   editorTabsControl.ts). Barre d'outils d'un groupe vide, alignée sur les onglets. */
+.monaco-workbench.monaco-workbench .part.editor > .content .editor-group-container > .editor-group-container-toolbar,
+.monaco-workbench.monaco-workbench .part.editor > .content .editor-group-container > .editor-group-watermark-wrapper > .editor-group-watermark-toolbar-container {
+	height: 36px;
+}
