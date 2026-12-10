@@ -1,0 +1,51 @@
+diff --git a/src/vs/workbench/services/themes/browser/workbenchThemeService.ts b/src/vs/workbench/services/themes/browser/workbenchThemeService.ts
+index 28ab756..c9d681d 100644
+--- a/src/vs/workbench/services/themes/browser/workbenchThemeService.ts
++++ b/src/vs/workbench/services/themes/browser/workbenchThemeService.ts
+@@ -33,7 +33,7 @@ import { updateColorThemeConfigurationSchemas, updateFileIconThemeConfigurationS
+ import { ProductIconThemeData, DEFAULT_PRODUCT_ICON_THEME_ID } from './productIconThemeData.js';
+ import { registerProductIconThemeSchemas } from '../common/productIconThemeSchema.js';
+ import { ILogService } from '../../../../platform/log/common/log.js';
+-import { isWeb } from '../../../../base/common/platform.js';
++// kua_change: import de isWeb retiré, plus utilisé depuis le premier affichage en clair
+ import { ColorScheme, ThemeTypeSelector } from '../../../../platform/theme/common/theme.js';
+ import { IHostColorSchemeService } from '../common/hostColorSchemeService.js';
+ import { RunOnceScheduler, Sequencer } from '../../../../base/common/async.js';
+@@ -161,7 +161,7 @@ export class WorkbenchThemeService extends Disposable implements IWorkbenchTheme
+ 			}
+ 		}
+ 		if (!themeData) {
+-			const colorScheme = this.settings.getPreferredColorScheme() ?? (isWeb ? ColorScheme.LIGHT : ColorScheme.DARK);
++			const colorScheme = this.settings.getPreferredColorScheme() ?? ColorScheme.LIGHT; // kua_change: premier affichage en clair, comme le thème par défaut
+ 			themeData = ColorThemeData.createUnloadedThemeForThemeType(colorScheme, defaultColorMap);
+ 		}
+ 		themeData.setCustomizations(this.settings);
+diff --git a/src/vs/workbench/services/themes/common/themeConfiguration.ts b/src/vs/workbench/services/themes/common/themeConfiguration.ts
+index 98c5d5b..6f59347 100644
+--- a/src/vs/workbench/services/themes/common/themeConfiguration.ts
++++ b/src/vs/workbench/services/themes/common/themeConfiguration.ts
+@@ -35,7 +35,7 @@ export const COLOR_THEME_CONFIGURATION_SETTINGS_TAG = 'colorThemeConfiguration';
+ const colorThemeSettingSchema: IConfigurationPropertySchema = {
+ 	type: 'string',
+ 	markdownDescription: nls.localize({ key: 'colorTheme', comment: ['{0} will become a link to another setting.'] }, "Specifies the color theme used in the workbench when {0} is not enabled.", formatSettingAsLink(ThemeSettings.DETECT_COLOR_SCHEME)),
+-	default: isWeb ? ThemeSettingDefaults.COLOR_THEME_LIGHT : ThemeSettingDefaults.COLOR_THEME_DARK,
++	default: ThemeSettingDefaults.COLOR_THEME_LIGHT, // kua_change: Kua s'ouvre en clair, sur le bureau aussi
+ 	tags: [COLOR_THEME_CONFIGURATION_SETTINGS_TAG],
+ 	enum: colorThemeSettingEnum,
+ 	enumDescriptions: colorThemeSettingEnumDescriptions,
+diff --git a/src/vs/workbench/services/themes/common/workbenchThemeService.ts b/src/vs/workbench/services/themes/common/workbenchThemeService.ts
+index 3591720..3eff8c9 100644
+--- a/src/vs/workbench/services/themes/common/workbenchThemeService.ts
++++ b/src/vs/workbench/services/themes/common/workbenchThemeService.ts
+@@ -40,8 +40,9 @@ export enum ThemeSettings {
+ }
+ 
+ export namespace ThemeSettingDefaults {
+-	export const COLOR_THEME_DARK = 'Dark 2026';
+-	export const COLOR_THEME_LIGHT = 'Light 2026';
++	// kua_change: les thèmes de Kua (extension intégrée theme-kua) sont les thèmes par défaut
++	export const COLOR_THEME_DARK = 'Kua sombre';
++	export const COLOR_THEME_LIGHT = 'Kua clair';
+ 	export const COLOR_THEME_HC_DARK = 'Default High Contrast';
+ 	export const COLOR_THEME_HC_LIGHT = 'Default High Contrast Light';
+ 

@@ -24,6 +24,17 @@ Ajouté :
   `http://127.0.0.1:9`. La valeur est écrite à l'empaquetage par `patches/00-remote-add-url.patch`
   de VSCodium (`build/gulpfile.vscode.ts`), après `product.json` : ce correctif s'applique par-dessus
   et doit être repris si celui de VSCodium change.
+- `src/stable/extensions/theme-kua/` : extension intégrée qui livre les thèmes « Kua clair » et
+  « Kua sombre ». `src/stable/*` est copié par-dessus les sources de VS Code par
+  `prepare_vscode.sh` de l'amont, et la construction empaquette toute extension
+  `extensions/*/package.json`. Les fichiers `themes/*.json` sont produits par
+  `design/tokens/generer.mjs` du projet Kua depuis ses jetons : ne pas les modifier ici.
+- `patches/user/kua-themes.patch` : les thèmes par défaut (`ThemeSettingDefaults`) deviennent
+  « Kua clair » et « Kua sombre », `workbench.colorTheme` vaut « Kua clair » sur le bureau aussi
+  (VS Code y met le sombre), et le premier affichage avant le chargement du thème est clair
+  (`workbenchThemeService.ts`, import de `isWeb` retiré). Les thèmes de VS Code restent
+  installés. Le tout premier affichage utilise encore les couleurs initiales du clair de VS Code
+  (`COLOR_THEME_LIGHT_INITIAL_COLORS`), le temps de charger le thème.
 - `KUA.md` : ce fichier.
 
 Modifié (chaque endroit porte un commentaire `kua_change`) :

@@ -1,0 +1,30 @@
+{
+  "name": "theme-kua",
+  "displayName": "Thèmes Kua",
+  "description": "Thèmes Kua clair et Kua sombre, produits depuis les jetons du design system de Kua.",
+  "categories": [
+    "Themes"
+  ],
+  "version": "1.0.0",
+  "publisher": "kua",
+  "license": "MIT",
+  "engines": {
+    "vscode": "*"
+  },
+  "contributes": {
+    "themes": [
+      {
+        "id": "Kua clair",
+        "label": "Kua clair",
+        "uiTheme": "vs",
+        "path": "./themes/kua-clair.json"
+      },
+      {
+        "id": "Kua sombre",
+        "label": "Kua sombre",
+        "uiTheme": "vs-dark",
+        "path": "./themes/kua-sombre.json"
+      }
+    ]
+  }
+}
