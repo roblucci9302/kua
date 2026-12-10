@@ -3,6 +3,30 @@
  *--------------------------------------------------------------------------------------------*/
 
 /*
+ * Polices de Kua (§ 2.2 du design system), livrées avec l'application : Geist pour l'interface,
+ * Geist Mono pour le code et le terminal. Paquet npm geist 1.9.2, licence SIL OFL 1.1
+ * (polices/LICENSE.txt ; livrée dans l'application sous licenses/Geist-OFL.txt). La construction
+ * copie chaque fichier lu par url() dans out/media/ (chargeur « file » d'esbuild, comme
+ * codicon.ttf). Les noms de familles sont ceux des jetons --kua-police et --kua-police-code ;
+ * kua.contribution.ts en fait les polices par défaut de l'atelier et de l'éditeur.
+ */
+@font-face {
+	font-family: "Geist";
+	src: url("./polices/Geist-Variable.ttf") format("truetype");
+	font-weight: 100 900;
+	font-style: normal;
+	font-display: block;
+}
+
+@font-face {
+	font-family: "Geist Mono";
+	src: url("./polices/GeistMono-Variable.ttf") format("truetype");
+	font-weight: 100 900;
+	font-style: normal;
+	font-display: block;
+}
+
+/*
  * Hauteurs de la coque de Kua (§ 3 du design system). Chaque valeur est celle du design system
  * à la taille de police par défaut, proportionnelle à la taille réglée comme les coefficients
  * de VSCodium. Les mêmes hauteurs sont données à la mise en page par

@@ -3,11 +3,14 @@
  *--------------------------------------------------------------------------------------------*/
 
 // La coque de Kua (§ 3 du design system) au premier lancement, sans réglage de l'utilisateur :
-// réglages par défaut, agent ouvert à droite, hauteurs CSS (media/kua.css). Les constantes
-// sont dans workbench/common/kuaCoque.ts. Importé par workbench.desktop.main.ts.
+// réglages par défaut (polices Geist comprises), agent ouvert à droite, hauteurs et polices
+// CSS (media/kua.css). Les constantes sont dans workbench/common/kuaCoque.ts. Importé par
+// workbench.desktop.main.ts.
 
 import './media/kua.css';
+import { mainWindow } from '../../../../base/browser/window.js';
 import { onUnexpectedError } from '../../../../base/common/errors.js';
+import { FontMeasurements } from '../../../../editor/browser/config/fontMeasurements.js';
 import { Disposable } from '../../../../base/common/lifecycle.js';
 import { Extensions as ConfigurationExtensions, IConfigurationRegistry } from '../../../../platform/configuration/common/configurationRegistry.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
@@ -18,6 +21,11 @@ import { IViewDescriptorService, ViewContainerLocation } from '../../../common/v
 import { IExtensionService } from '../../../services/extensions/common/extensions.js';
 import { IWorkbenchLayoutService, Parts } from '../../../services/layout/browser/layoutService.js';
 import { IPaneCompositePartService } from '../../../services/panecomposite/browser/panecomposite.js';
+
+/** Jeton --kua-police du design system, replis compris. */
+const KUA_POLICE_INTERFACE = '"Geist", -apple-system, "Segoe UI", sans-serif';
+/** Jeton --kua-police-code du design system, plus Menlo (repli de l'éditeur sur macOS). */
+const KUA_POLICE_CODE = '"Geist Mono", ui-monospace, "SF Mono", Menlo, monospace';
 
 Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).registerDefaultConfigurations([{
 	overrides: {
@@ -33,8 +41,25 @@ Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).regis
 		'workbench.startupEditor': 'none',
 		'workbench.welcomePage.walkthroughs.openOnInstall': false,
 		'workbench.welcomePage.extraAnnouncements': false,
+		// Polices de Kua (§ 2.2), déclarées dans media/kua.css. L'interface en Geist : valeur par
+		// défaut du réglage de police de l'atelier (lu par workbench.ts, variable
+		// --vscode-workbench-font-family de .monaco-workbench) ; l'utilisateur peut la changer.
+		'workbench.experimental.fontFamily': KUA_POLICE_INTERFACE,
+		// Le code en Geist Mono ; le terminal en hérite (terminal.integrated.fontFamily vide).
+		'editor.fontFamily': KUA_POLICE_CODE,
 	}
 }]);
+
+/**
+ * L'éditeur mesure la largeur des caractères au démarrage (workbench.ts, restoreFontInfo) et
+ * garde la mesure. Si Geist Mono n'est pas encore chargée à ce moment, la mesure est celle de
+ * la police de repli : une fois Geist Mono chargée, on fait remesurer.
+ */
+mainWindow.document.fonts.load(`13px ${KUA_POLICE_CODE}`).then(polices => {
+	if (polices.length > 0) {
+		FontMeasurements.clearAllFontInfos();
+	}
+}, onUnexpectedError);
 
 /**
  * Au démarrage, la barre secondaire restaure le conteneur par défaut de VS Code (le Chat), vide

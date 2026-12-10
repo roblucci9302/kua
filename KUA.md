@@ -53,6 +53,21 @@ Ajouté :
   le conteneur de l'agent dans la barre secondaire si l'espace de travail est neuf ou si le
   conteneur actif est vide (le Chat de VS Code, coupé), sauf si l'utilisateur a fermé cette
   barre. `media/kua.css` : les hauteurs CSS correspondantes (mêmes valeurs que `kuaCoque.ts`).
+  Polices : `media/polices/` porte Geist et Geist Mono (TTF variables du paquet npm `geist`
+  1.9.2, licence SIL OFL 1.1 dans `LICENSE.txt`), déclarées par `@font-face` dans `kua.css`
+  (familles « Geist » et « Geist Mono », graisses 100 à 900) ; la construction (esbuild,
+  chargeur `file` des `.ttf`) les copie dans `out/media/`, comme `codicon.ttf`. Valeurs par
+  défaut : `workbench.experimental.fontFamily` (réglage de police de l'atelier ajouté par
+  `00-ui-custom-font.patch` de VSCodium) `"Geist", -apple-system, "Segoe UI", sans-serif`, et
+  `editor.fontFamily` `"Geist Mono", ui-monospace, "SF Mono", Menlo, monospace` (le terminal en
+  hérite) ; tailles inchangées. Une fois Geist Mono chargée, l'éditeur remesure ses caractères
+  (`FontMeasurements.clearAllFontInfos`), au cas où la mesure du démarrage aurait été faite
+  avec la police de repli.
+- `src/stable/licenses/Geist-OFL.txt` : copie conforme de `media/polices/LICENSE.txt`.
+  L'empaquetage de VS Code (`packageTask`, `build/gulpfile.vscode.ts`) copie `licenses/**` dans
+  l'application (`Contents/Resources/app/licenses/`) ; un fichier `.txt` du module, lui, n'est
+  copié ni par esbuild (seuls les fichiers lus par `url()` ou `import`) ni par la liste
+  `build/next/resources.ts`. Changer les polices : changer les deux copies.
 - `patches/user/kua-coque.patch` : la coque dans les fichiers de VS Code, après les correctifs
   de VSCodium (`00-ui-custom-font.patch` notamment) : barre de titre à 40 px
   (`DEFAULT_CUSTOM_TITLEBAR_HEIGHT`, `platform/window/common/window.ts` ; les pastilles de macOS
