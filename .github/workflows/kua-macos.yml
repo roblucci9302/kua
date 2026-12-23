@@ -127,10 +127,13 @@ jobs:
           fi
 
           # L'agent est ajoute par un assemblage prive, jamais par cette construction.
-          if [[ -e "${APP_PATH}/Contents/Resources/app/extensions/kilocode.kilo-code" ]]; then
-            echo "Extension kilocode.kilo-code presente : l'application publique doit etre sans agent"
-            ECHEC=1
-          fi
+          # kilocode.kilo-code : l'identifiant de l'agent d'avant kua.agent, et celui de Kilo.
+          for AGENT in kua.agent kilocode.kilo-code; do
+            if [[ -e "${APP_PATH}/Contents/Resources/app/extensions/${AGENT}" ]]; then
+              echo "Extension ${AGENT} presente : l'application publique doit etre sans agent"
+              ECHEC=1
+            fi
+          done
 
           # Restes du nom d'origine : signales, non bloquants.
           if grep -i "codium" "${PLIST}"; then

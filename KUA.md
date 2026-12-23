@@ -118,7 +118,8 @@ gh run watch "$(gh run list --workflow kua-macos.yml --limit 1 --json databaseId
 Le run construit l'application macOS x64 (`Kua.app`), la signe ad hoc, la dépose en artefact
 (`Kua-darwin-x64.zip`, gardé 7 jours), dépose un petit artefact de contrôle `controle-editeur`
 (gardé 30 jours : `product.json` final et `out/vs/workbench/workbench.desktop.main.js`), puis
-vérifie les noms et l'absence d'agent. La version de
+vérifie les noms et l'absence d'agent, sous ses deux identifiants (`kua.agent`, et
+`kilocode.kilo-code` d'avant). La version de
 VS Code construite est celle de `upstream/stable.json`. L'application publique est **sans
 agent** : l'agent de Kua est ajouté par un assemblage privé, à partir de cet artefact.
 
@@ -126,7 +127,8 @@ Récupérer l'application : **jamais `gh run download`**, qui perd les liens sym
 l'application. Prendre l'archive brute par l'API et la décompresser avec `ditto` :
 
 ```bash
-ID=$(gh api repos/{owner}/{repo}/actions/runs/<identifiant du run>/artifacts --jq '.artifacts[0].id')
+# le run dépose aussi `controle-editeur` : choisir l'artefact par son nom
+ID=$(gh api repos/{owner}/{repo}/actions/runs/<identifiant du run>/artifacts --jq '.artifacts[] | select(.name | startswith("Kua-darwin-x64")) | .id')
 gh api repos/{owner}/{repo}/actions/artifacts/$ID/zip > Kua-darwin-x64.zip
 ditto -x -k Kua-darwin-x64.zip . && codesign --verify --deep Kua.app
 ```
