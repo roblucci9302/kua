@@ -28,6 +28,9 @@ export const KUA_CONTENEUR_AGENT = 'workbench.view.extension.kilo-code-ActivityB
 /** Conteneur qui dit, dans un dossier non approuvé, pourquoi l'agent est éteint (extension intégrée kua.dossier). */
 export const KUA_CONTENEUR_DOSSIER = 'workbench.view.extension.kua-dossier';
 
+/** Commande du bouton de cette explication : la question d'approbation de Kua (kua.contribution.ts). */
+export const KUA_COMMANDE_APPROUVER_DOSSIER = 'kua.approuverDossier';
+
 export const KUA_LARGEUR_LATERALE = 232;
 export const KUA_LARGEUR_AGENT = 372;
 /** Largeur laissée au moins à l'éditeur quand la fenêtre est trop étroite pour les deux barres. */
