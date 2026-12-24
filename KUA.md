@@ -42,7 +42,8 @@ Ajouté :
   design system), seul module que les fichiers de VS Code appellent : les trois onglets de la
   barre latérale et leurs libellés (`workbench.view.explorer` « Fichiers »,
   `workbench.view.search` « Recherche », `workbench.view.scm` « Versions »), l'identifiant du
-  conteneur de l'agent (`workbench.view.extension.kilo-code-ActivityBar`), les largeurs par
+  conteneur de l'agent (`workbench.view.extension.kilo-code-ActivityBar`) et de celui qui explique,
+  dans un dossier non approuvé, pourquoi il est éteint (`workbench.view.extension.kua-dossier`), les largeurs par
   défaut (barre latérale 232 px, agent 372 px, réduites dans la même proportion si la fenêtre
   ne laisse pas 400 px à l'éditeur) et les hauteurs (onglets latéraux 36, onglets de fichiers
   36, en-tête du panneau 32, en-tête de l'agent 40, barre d'état 24), proportionnelles à la
@@ -55,7 +56,8 @@ Ajouté :
   `workbench.welcomePage.extraAnnouncements` `false`. Une fois les extensions enregistrées, ouvre
   le conteneur de l'agent dans la barre secondaire si l'espace de travail est neuf ou si le
   conteneur actif est vide (le Chat de VS Code, coupé), sauf si l'utilisateur a fermé cette
-  barre. `media/kua.css` : les hauteurs CSS correspondantes (mêmes valeurs que `kuaCoque.ts`).
+  barre. Dans un dossier non approuvé, où l'agent n'est pas enregistré, ouvre l'explication à sa
+  place, puis l'agent quand l'approbation l'enregistre. `media/kua.css` : les hauteurs CSS correspondantes (mêmes valeurs que `kuaCoque.ts`).
   Polices : `media/polices/` porte Geist et Geist Mono (TTF variables du paquet npm `geist`
   1.9.2, licence SIL OFL 1.1 dans `LICENSE.txt`), déclarées par `@font-face` dans `kua.css`
   (familles « Geist » et « Geist Mono », graisses 100 à 900) ; la construction (esbuild,

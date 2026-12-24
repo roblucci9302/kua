@@ -15,9 +15,10 @@ import { Disposable } from '../../../../base/common/lifecycle.js';
 import { Extensions as ConfigurationExtensions, IConfigurationRegistry } from '../../../../platform/configuration/common/configurationRegistry.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
 import { IStorageService, StorageScope } from '../../../../platform/storage/common/storage.js';
+import { IWorkspaceTrustManagementService } from '../../../../platform/workspace/common/workspaceTrust.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
-import { KUA_CONTENEUR_AGENT } from '../../../common/kuaCoque.js';
-import { IViewDescriptorService, ViewContainerLocation } from '../../../common/views.js';
+import { KUA_CONTENEUR_AGENT, KUA_CONTENEUR_DOSSIER } from '../../../common/kuaCoque.js';
+import { IViewDescriptorService, ViewContainer, ViewContainerLocation } from '../../../common/views.js';
 import { IExtensionService } from '../../../services/extensions/common/extensions.js';
 import { IWorkbenchLayoutService, Parts } from '../../../services/layout/browser/layoutService.js';
 import { IPaneCompositePartService } from '../../../services/panecomposite/browser/panecomposite.js';
@@ -65,6 +66,8 @@ mainWindow.document.fonts.load(`13px ${KUA_POLICE_CODE}`).then(polices => {
  * Au démarrage, la barre secondaire restaure le conteneur par défaut de VS Code (le Chat), vide
  * quand ses fonctions sont coupées. Une fois les extensions enregistrées, ouvre à sa place le
  * conteneur de l'agent : sur un espace de travail neuf, ou si le conteneur actif est vide.
+ * Dans un dossier non approuvé, l'agent n'est pas enregistré : ouvre l'explication à sa place, puis
+ * l'agent quand l'approbation l'enregistre, sans relancer la fenêtre.
  * Ne fait rien si l'utilisateur a fermé la barre secondaire.
  */
 class KuaAgentADroiteContribution extends Disposable implements IWorkbenchContribution {
@@ -77,38 +80,57 @@ class KuaAgentADroiteContribution extends Disposable implements IWorkbenchContri
 		@IPaneCompositePartService private readonly paneCompositeService: IPaneCompositePartService,
 		@IViewDescriptorService private readonly viewDescriptorService: IViewDescriptorService,
 		@IStorageService private readonly storageService: IStorageService,
+		@IWorkspaceTrustManagementService private readonly trustService: IWorkspaceTrustManagementService,
 	) {
 		super();
 
-		this.ouvrirAgent().then(undefined, onUnexpectedError);
+		this.ouvrirAuDemarrage().then(undefined, onUnexpectedError);
 	}
 
-	private async ouvrirAgent(): Promise<void> {
+	private async ouvrirAuDemarrage(): Promise<void> {
 		await this.layoutService.whenRestored;
 		await this.extensionService.whenInstalledExtensionsRegistered();
+		await this.trustService.workspaceTrustInitialized;
 		if (this._store.isDisposed) {
 			return;
 		}
 
+		this._register(this.viewDescriptorService.onDidChangeViewContainers(({ added }) => {
+			if (added.some(({ container }) => container.id === KUA_CONTENEUR_AGENT)) {
+				this.ouvrir(false).then(undefined, onUnexpectedError);
+			}
+		}));
+		await this.ouvrir(this.storageService.isNew(StorageScope.WORKSPACE));
+	}
+
+	private async ouvrir(espaceNeuf: boolean): Promise<void> {
 		if (!this.layoutService.isVisible(Parts.AUXILIARYBAR_PART)) {
 			return;
 		}
 
-		const agent = this.viewDescriptorService.getViewContainerById(KUA_CONTENEUR_AGENT);
-		if (!agent || this.viewDescriptorService.getViewContainerLocation(agent) !== ViewContainerLocation.AuxiliaryBar) {
-			return; // agent absent (éditeur public sans agent) ou déplacé ailleurs par l'utilisateur
+		const conteneur = this.conteneurVoulu();
+		if (!conteneur || this.viewDescriptorService.getViewContainerLocation(conteneur) !== ViewContainerLocation.AuxiliaryBar) {
+			return; // absent (éditeur public sans agent) ou déplacé ailleurs par l'utilisateur
 		}
 
 		const actif = this.paneCompositeService.getActivePaneComposite(ViewContainerLocation.AuxiliaryBar);
-		if (actif?.getId() === agent.id) {
+		if (actif?.getId() === conteneur.id) {
 			return;
 		}
 
-		if (actif && !this.storageService.isNew(StorageScope.WORKSPACE) && !this.estVide(actif.getId())) {
+		if (actif && !espaceNeuf && actif.getId() !== KUA_CONTENEUR_DOSSIER && !this.estVide(actif.getId())) {
 			return; // l'utilisateur a choisi un autre conteneur dans cet espace de travail
 		}
 
-		await this.paneCompositeService.openPaneComposite(agent.id, ViewContainerLocation.AuxiliaryBar, false);
+		await this.paneCompositeService.openPaneComposite(conteneur.id, ViewContainerLocation.AuxiliaryBar, false);
+	}
+
+	private conteneurVoulu(): ViewContainer | null {
+		const agent = this.viewDescriptorService.getViewContainerById(KUA_CONTENEUR_AGENT);
+		if (agent || this.trustService.isWorkspaceTrusted()) {
+			return agent;
+		}
+		return this.viewDescriptorService.getViewContainerById(KUA_CONTENEUR_DOSSIER);
 	}
 
 	private estVide(idConteneur: string): boolean {
