@@ -58,7 +58,8 @@ Ajouté :
   conteneur actif est vide (le Chat de VS Code, coupé), sauf si l'utilisateur a fermé cette
   barre. Dans un dossier non approuvé, où l'agent n'est pas enregistré, ouvre l'explication à sa
   place, puis l'agent quand l'approbation l'enregistre. Commande `kua.approuverDossier` : une question
-  courte, puis l'approbation du dossier ; aucune approbation sans clic. `media/kua.css` : les hauteurs CSS correspondantes (mêmes valeurs que `kuaCoque.ts`).
+  courte qui nomme le dossier, puis son approbation ; rien sans réponse d'une personne. Un espace de travail à
+  plusieurs dossiers garde la page de VS Code. `media/kua.css` : les hauteurs CSS correspondantes (mêmes valeurs que `kuaCoque.ts`).
   Polices : `media/polices/` porte Geist et Geist Mono (TTF variables du paquet npm `geist`
   1.9.2, licence SIL OFL 1.1 dans `LICENSE.txt`), déclarées par `@font-face` dans `kua.css`
   (familles « Geist » et « Geist Mono », graisses 100 à 900) ; la construction (esbuild,

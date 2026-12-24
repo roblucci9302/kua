@@ -14,11 +14,13 @@ import { onUnexpectedError } from '../../../../base/common/errors.js';
 import { FontMeasurements } from '../../../../editor/browser/config/fontMeasurements.js';
 import { Disposable } from '../../../../base/common/lifecycle.js';
 import { Extensions as ConfigurationExtensions, IConfigurationRegistry } from '../../../../platform/configuration/common/configurationRegistry.js';
-import { CommandsRegistry } from '../../../../platform/commands/common/commands.js';
+import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
 import { IDialogService } from '../../../../platform/dialogs/common/dialogs.js';
+import { ILabelService } from '../../../../platform/label/common/label.js';
 import { Registry } from '../../../../platform/registry/common/platform.js';
 import { IStorageService, StorageScope } from '../../../../platform/storage/common/storage.js';
+import { IWorkspaceContextService, WorkbenchState } from '../../../../platform/workspace/common/workspace.js';
 import { IWorkspaceTrustManagementService } from '../../../../platform/workspace/common/workspaceTrust.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
 import { KUA_COMMANDE_APPROUVER_DOSSIER, KUA_CONTENEUR_AGENT, KUA_CONTENEUR_DOSSIER } from '../../../common/kuaCoque.js';
@@ -148,23 +150,34 @@ registerWorkbenchContribution2(KuaAgentADroiteContribution.ID, KuaAgentADroiteCo
 /**
  * Le bouton de l'explication (extension intégrée kua.dossier) : demande une fois à la personne, puis approuve le
  * dossier. La page de confiance de VS Code (workbench.trust.manage) restait ouverte par-dessus l'agent. La question
- * n'est jamais sautée : une extension qui appelle cette commande n'obtient rien sans un clic sur « Approuver ».
+ * n'est jamais sautée : une extension qui appelle cette commande n'obtient rien sans la réponse d'une personne.
+ * Elle nomme le dossier approuvé. Un espace de travail (.code-workspace) approuve tous les dossiers qu'il liste : ce
+ * cas garde la page de VS Code, faite pour lui.
  */
 CommandsRegistry.registerCommand(KUA_COMMANDE_APPROUVER_DOSSIER, async accessor => {
 	const trustService = accessor.get(IWorkspaceTrustManagementService);
 	const dialogService = accessor.get(IDialogService);
+	const contextService = accessor.get(IWorkspaceContextService);
+	const labelService = accessor.get(ILabelService);
+	const commandService = accessor.get(ICommandService);
 	const francais = accessor.get(IConfigurationService).getValue('kilo-code.new.language') === 'fr';
 
 	await trustService.workspaceTrustInitialized;
 	if (trustService.isWorkspaceTrusted() || !trustService.canSetWorkspaceTrust()) {
 		return;
 	}
+	if (contextService.getWorkbenchState() !== WorkbenchState.FOLDER) {
+		await commandService.executeCommand('workbench.trust.manage');
+		return;
+	}
 
+	// Sans caractère de contrôle ni de mise en forme : un nom de dossier ne peut pas ajouter de lignes à la question.
+	const dossier = labelService.getUriLabel(contextService.getWorkspace().folders[0].uri).replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, ' ');
 	const { result } = await dialogService.prompt<boolean>({
 		message: francais ? 'Approuver ce dossier ?' : 'Trust this folder?',
 		detail: francais
-			? 'L\'agent pourra y lire des fichiers et y lancer des commandes. N\'approuve pas un dossier dont tu ne connais pas l\'origine.'
-			: 'The agent will be able to read files and run commands in it. Don\'t trust a folder if you don\'t know where it comes from.',
+			? `${dossier}\n\nL'agent pourra y lire des fichiers et y lancer des commandes, sous-dossiers compris. N'approuve pas un dossier dont tu ne connais pas l'origine.`
+			: `${dossier}\n\nThe agent will be able to read files and run commands in it and its subfolders. Don't trust a folder if you don't know where it comes from.`,
 		custom: { icon: Codicon.shield },
 		buttons: [{ label: francais ? 'Approuver' : 'Trust', run: () => true }],
 		cancelButton: { label: francais ? 'Annuler' : 'Cancel', run: () => false },
