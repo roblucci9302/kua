@@ -114,6 +114,8 @@ jobs:
           attendre dataFolderName "$( jq -r '.dataFolderName' "${PRODUCT}" )" ".kua"
           attendre sharedDataFolderName "$( jq -r '.sharedDataFolderName' "${PRODUCT}" )" ".kua-shared"
           attendre urlProtocol "$( jq -r '.urlProtocol' "${PRODUCT}" )" "kua"
+          # Le lien de connexion recu par e-mail ouvre l'agent sans question, et lui seul.
+          attendre trustedExtensionProtocolHandlers "$( jq -r '.trustedExtensionProtocolHandlers // [] | join(",")' "${PRODUCT}" )" "kua.agent"
           attendre updateUrl "$( jq -r '.updateUrl // "absent"' "${PRODUCT}" )" "absent"
 
           if [[ ! -x "${APP_PATH}/Contents/MacOS/Kua" ]]; then

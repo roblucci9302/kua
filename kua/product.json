@@ -5,6 +5,9 @@
   "dataFolderName": ".kua",
   "sharedDataFolderName": ".kua-shared",
   "urlProtocol": "kua",
+  "trustedExtensionProtocolHandlers": [
+    "kua.agent"
+  ],
   "darwinBundleIdentifier": "com.kua.Kua",
   "serverApplicationName": "kua-server",
   "serverDataFolderName": ".kua-server",

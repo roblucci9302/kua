@@ -17,6 +17,9 @@ Ajouté :
   (`cla.opensource.microsoft.com`, `dev.azure.com`, `marketplace.visualstudio.com`,
   `visualstudio.com`). La fusion `jq '.[0] * .[1]'` remplace les tableaux et fusionne les
   objets : reprendre la liste de badges de l'amont à chaque mise à jour.
+  `trustedExtensionProtocolHandlers` : `kua.agent` seul reçoit les adresses `kua://kua.agent/…`
+  sans la question de VS Code ; c'est le lien de connexion reçu par e-mail. L'agent ne doit donc
+  y répondre à rien d'autre qu'à la connexion.
 - `patches/user/kua-recherche-sans-bing.patch` : le réglage `workbench.browser.searchEngine`
   (navigateur intégré) vaut `none` par défaut au lieu de `bing`
   (`src/vs/workbench/contrib/browserView/electron-browser/features/browserSearchFeatures.ts`).
