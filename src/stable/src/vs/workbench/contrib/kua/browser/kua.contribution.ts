@@ -23,7 +23,7 @@ import { IStorageService, StorageScope } from '../../../../platform/storage/comm
 import { IWorkspaceContextService, WorkbenchState } from '../../../../platform/workspace/common/workspace.js';
 import { IWorkspaceTrustManagementService } from '../../../../platform/workspace/common/workspaceTrust.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
-import { KUA_COMMANDE_APPROUVER_DOSSIER, KUA_CONTENEUR_AGENT, KUA_CONTENEUR_DOSSIER } from '../../../common/kuaCoque.js';
+import { KUA_COMMANDE_APPROUVER_DOSSIER, KUA_CONTENEUR_AGENT, KUA_CONTENEUR_DOSSIER, KUA_EN_FRANCAIS } from '../../../common/kuaCoque.js';
 import { IViewDescriptorService, ViewContainer, ViewContainerLocation } from '../../../common/views.js';
 import { IExtensionService } from '../../../services/extensions/common/extensions.js';
 import { IWorkbenchLayoutService, Parts } from '../../../services/layout/browser/layoutService.js';
@@ -160,7 +160,9 @@ CommandsRegistry.registerCommand(KUA_COMMANDE_APPROUVER_DOSSIER, async accessor 
 	const contextService = accessor.get(IWorkspaceContextService);
 	const labelService = accessor.get(ILabelService);
 	const commandService = accessor.get(ICommandService);
-	const francais = accessor.get(IConfigurationService).getValue('kilo-code.new.language') === 'fr';
+	// La langue choisie pour l'agent ; vide (le défaut), celle de l'éditeur.
+	const choix = accessor.get(IConfigurationService).getValue<string>('kilo-code.new.language');
+	const francais = choix ? choix === 'fr' : KUA_EN_FRANCAIS;
 
 	await trustService.workspaceTrustInitialized;
 	if (trustService.isWorkspaceTrusted() || !trustService.canSetWorkspaceTrust()) {

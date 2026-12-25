@@ -137,6 +137,12 @@ jobs:
             fi
           done
 
+          # Le francais integre : present, complet et sans le nom du produit de Microsoft.
+          if ! python3 -I kua/reprendre_traductions.py --controler "${APP_PATH}/Contents/Resources/app/extensions/kua-langue-fr"; then
+            echo "Extension kua-langue-fr absente ou fautive"
+            ECHEC=1
+          fi
+
           # Restes du nom d'origine : signales, non bloquants.
           if grep -i "codium" "${PLIST}"; then
             echo "::warning::Info.plist contient encore le nom d'origine"

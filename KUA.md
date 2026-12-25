@@ -32,6 +32,21 @@ Ajouté :
   `prepare_vscode.sh` de l'amont, et la construction empaquette toute extension
   `extensions/*/package.json`. Les fichiers `themes/*.json` sont produits par
   `design/tokens/generer.mjs` du projet Kua depuis ses jetons : ne pas les modifier ici.
+- `src/stable/extensions/kua-langue-fr/` : extension intégrée « Français pour Kua », les
+  traductions françaises de `microsoft/vscode-loc` (MIT, `LICENSE.md` conservée) au commit
+  `08d3d9bcc308ad3acbc578ddbf13a5e0e25567ce` ; dans les valeurs, « Visual Studio Code » et
+  « VS Code » deviennent « Kua ». Fichiers produits par `kua/reprendre_traductions.py` (commit et
+  empreinte SHA-256 épinglés) : ne pas les modifier à la main. `kua-macos.yml` contrôle
+  l'extension dans l'application construite. À chaque mise à jour de VS Code, choisir le commit
+  des traductions, changer `COMMIT` puis `EMPREINTE` et relancer le script.
+- `patches/user/kua-langue.patch` : le français dès le premier lancement
+  (`src/vs/base/node/nls.ts`). VS Code n'applique une langue que si
+  `<userData>/languagepacks.json` la nomme, ce qui n'arrive qu'après un premier lancement, avec
+  des chemins absolus. Quand la langue demandée est le français et que ce fichier ne désigne
+  aucun paquet utilisable (absent, ou application déplacée), l'entrée de l'extension intégrée y
+  est écrite avec les chemins actuels et la même empreinte que `NativeLanguagePackService`
+  (id puis version), et `tcf.json` est réécrit. Autre langue : rien n'est changé. La coque
+  (`kuaCoque.ts`, question d'approbation) suit la langue de l'éditeur.
 - `patches/user/kua-themes.patch` : les thèmes par défaut (`ThemeSettingDefaults`) deviennent
   « Kua clair » et « Kua sombre », `workbench.colorTheme` vaut « Kua clair » sur le bureau aussi
   (VS Code y met le sombre), et le premier affichage avant le chargement du thème est clair
@@ -40,8 +55,9 @@ Ajouté :
   (`COLOR_THEME_LIGHT_INITIAL_COLORS`), le temps de charger le thème.
 - `src/stable/src/vs/workbench/common/kuaCoque.ts` : les constantes de la coque de Kua (§ 3 du
   design system), seul module que les fichiers de VS Code appellent : les trois onglets de la
-  barre latérale et leurs libellés (`workbench.view.explorer` « Fichiers »,
-  `workbench.view.search` « Recherche », `workbench.view.scm` « Versions »), l'identifiant du
+  barre latérale et leurs libellés dans la langue de l'éditeur (`workbench.view.explorer`
+  « Fichiers » ou « Files », `workbench.view.search` « Recherche » ou « Search »,
+  `workbench.view.scm` « Versions »), l'identifiant du
   conteneur de l'agent (`workbench.view.extension.kilo-code-ActivityBar`) et de celui qui explique,
   dans un dossier non approuvé, pourquoi il est éteint (`workbench.view.extension.kua-dossier`), les largeurs par
   défaut (barre latérale 232 px, agent 372 px, réduites dans la même proportion si la fenêtre

@@ -1,0 +1,80 @@
+diff --git a/src/vs/base/node/nls.ts b/src/vs/base/node/nls.ts
+index 2015d2e..00d2ab7 100644
+--- a/src/vs/base/node/nls.ts
++++ b/src/vs/base/node/nls.ts
+@@ -5,6 +5,7 @@
+ 
+ import { join } from '../common/path.js';
+ import { promises } from 'fs';
++import { createHash } from 'crypto'; // kua_change: empreinte du paquet de langue intégré
+ import { mark } from '../common/performance.js';
+ import { ILanguagePacks, INLSConfiguration } from '../../nls.js';
+ import { Promises } from './pfs.js';
+@@ -58,7 +59,11 @@ export async function resolveNLSConfiguration({ userLocale, osLocale, userDataPa
+ 	}
+ 
+ 	try {
+-		const languagePacks = await getLanguagePackConfigurations(userDataPath);
++		// kua_change: start - au premier lancement, ou application déplacée, le français intégré
++		let languagePacks = await getLanguagePackConfigurations(userDataPath);
++		const kuaLangue = await kuaLangueIntegree(languagePacks, userLocale, userDataPath, nlsMetadataPath);
++		languagePacks = kuaLangue ?? languagePacks;
++		// kua_change: end
+ 		if (!languagePacks) {
+ 			return defaultNLSConfiguration(userLocale, osLocale, nlsMetadataPath);
+ 		}
+@@ -114,6 +119,11 @@ export async function resolveNLSConfiguration({ userLocale, osLocale, userDataPa
+ 		};
+ 
+ 		if (await Promises.exists(languagePackMessagesFile)) {
++			// kua_change: start - messages déjà en cache, mais les chemins des traductions ont changé
++			if (kuaLangue) {
++				await promises.writeFile(translationsConfigFile, JSON.stringify(languagePack.translations), 'utf-8');
++			}
++			// kua_change: end
+ 			touch(commitLanguagePackCachePath).catch(() => { }); // We don't wait for this. No big harm if we can't touch
+ 			mark('code/didGenerateNls');
+ 			return result;
+@@ -165,6 +175,42 @@ export async function resolveNLSConfiguration({ userLocale, osLocale, userDataPa
+ 	return defaultNLSConfiguration(userLocale, osLocale, nlsMetadataPath);
+ }
+ 
++// kua_change: start - VS Code n'applique une langue que si `languagepacks.json` la nomme, ce qui n'arrive
++// qu'après un premier lancement, avec des chemins absolus. Pour le français sans paquet utilisable,
++// l'entrée de l'extension intégrée kua-langue-fr y est écrite ici, avec la même empreinte que
++// NativeLanguagePackService (sinon son nettoyeur de cache supprime le dossier). Voir KUA.md.
++async function kuaLangueIntegree(languagePacks: ILanguagePacks | undefined, userLocale: string, userDataPath: string, nlsMetadataPath: string): Promise<ILanguagePacks | undefined> {
++	const current = languagePacks?.['fr']?.translations?.['vscode'];
++	if ((userLocale !== 'fr' && !userLocale.startsWith('fr-')) || (current && await Promises.exists(current))) {
++		return undefined;
++	}
++
++	try {
++		const directory = join(nlsMetadataPath, '..', 'extensions', 'kua-langue-fr');
++		const manifest = JSON.parse(await promises.readFile(join(directory, 'package.json'), 'utf-8'));
++		const localization: { localizedLanguageName: string; translations: { id: string; path: string }[] } = manifest.contributes.localizations[0];
++		const id = `${manifest.publisher}.${manifest.name}`;
++		const result: ILanguagePacks = {
++			...languagePacks,
++			fr: {
++				hash: createHash('md5').update(id).update(manifest.version).digest('hex'),
++				label: localization.localizedLanguageName,
++				extensions: [{ extensionIdentifier: { id }, version: manifest.version }],
++				translations: Object.fromEntries(localization.translations.map(translation => [translation.id, join(directory, translation.path)]))
++			}
++		};
++
++		await promises.mkdir(userDataPath, { recursive: true });
++		await promises.writeFile(join(userDataPath, 'languagepacks.json'), JSON.stringify(result), 'utf-8');
++
++		return result;
++	} catch (error) {
++		console.error('Reading the built-in French language pack failed.', error);
++		return undefined;
++	}
++}
++// kua_change: end
++
+ /**
+  * The `languagepacks.json` file is a JSON file that contains all metadata
+  * about installed language extensions per language. Specifically, for

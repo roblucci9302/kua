@@ -9,11 +9,15 @@
 // pas importer ce module (couche plateforme).
 
 import { FONT } from '../../base/common/font.js';
+import { language } from '../../base/common/platform.js';
+
+/** La coque parle la langue de l'éditeur : français, sinon anglais. */
+export const KUA_EN_FRANCAIS = language === 'fr' || language.startsWith('fr-');
 
 /** Conteneurs de la barre latérale gauche montrés en onglets texte, avec leur libellé. */
 export const KUA_ONGLETS_LATERAUX: ReadonlyMap<string, string> = new Map([
-	['workbench.view.explorer', 'Fichiers'],
-	['workbench.view.search', 'Recherche'],
+	['workbench.view.explorer', KUA_EN_FRANCAIS ? 'Fichiers' : 'Files'],
+	['workbench.view.search', KUA_EN_FRANCAIS ? 'Recherche' : 'Search'],
 	['workbench.view.scm', 'Versions'],
 ]);
 
