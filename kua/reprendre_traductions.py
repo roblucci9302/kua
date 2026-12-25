@@ -7,8 +7,9 @@ Usage : python3 -I kua/reprendre_traductions.py
         python3 -I kua/reprendre_traductions.py --controler <dossier de l'extension>
 
 Dans les valeurs seulement (jamais les clés, les en-têtes ni la licence), le nom du produit de
-Microsoft devient « Kua ». `--controler` juge une extension déjà écrite ou empaquetée : présence des
-fichiers annoncés par son manifeste et absence de ce nom dans les valeurs.
+Microsoft devient « Kua » et les textes de liens de CORRECTIONS sont traduits. `--controler` juge une
+extension déjà écrite ou empaquetée : présence des fichiers annoncés par son manifeste, et dans les
+valeurs ni ce nom ni un texte de lien à corriger.
 """
 import hashlib
 import json
@@ -30,6 +31,28 @@ NOM_AMONT = re.compile(r"\b(?:Visual\s+Studio\s+Code|VS\s*Code)\b")
 # « VS Code Speech » est le nom d'une extension de Microsoft, pas celui du produit.
 EXTENSION_PAROLE = re.compile(r"\bVS\s*Code\s+(?=Speech\b)")
 
+# Textes de liens laissés en anglais par l'amont, que l'éditeur montre en boutons. Seul le texte exact entre
+# crochets change, jamais la commande ni l'adresse. Une entrée qui ne trouve plus rien fait échouer la reprise.
+CORRECTIONS = {
+    "Initialize Repository": "Initialiser un dépôt",
+    "Open Repository": "Ouvrir le dépôt",
+    "Clone Repository": "Cloner un dépôt",
+    "Open Folder": "Ouvrir un dossier",
+    "Manage Unsafe Repositories": "Gérer les dépôts non sûrs",
+    "Reopen Closed Repositories": "Rouvrir les dépôts fermés",
+    "Start Debugging": "Démarrer le débogage",
+    "Learn More": "En savoir plus",
+    "Upgrade": "Changer d'offre",
+    "Git guides": "Guides Git",
+    "API documentation": "Documentation de l'API",
+    "Agents window": "fenêtre Agents",
+    "Download Git for Windows": "Télécharger Git pour Windows",
+    "Download Git for macOS": "Télécharger Git pour macOS",
+    "Download Git for Linux": "Télécharger Git pour Linux",
+}
+# Texte entre crochets d'un lien « [texte](command:…) » ou « [texte](https…) ».
+TEXTE_DE_LIEN = re.compile(r"(?<=\[)[^\[\]]+(?=\]\((?:command:|https?:))")
+
 
 def lire(chemin):
     """Fichier brut du dépôt amont au commit épinglé."""
@@ -39,13 +62,21 @@ def lire(chemin):
     ).stdout
 
 
-def renommer(valeur):
+def a_corriger(valeur):
+    """Textes de liens d'une valeur que la table remplace encore."""
+    return [texte for texte in TEXTE_DE_LIEN.findall(valeur) if texte in CORRECTIONS]
+
+
+def reecrire(valeur, corriges):
+    """Valeurs seulement : nom du produit et textes de liens ; `corriges` reçoit les entrées servies."""
     if isinstance(valeur, str):
+        corriges.update(a_corriger(valeur))
+        valeur = TEXTE_DE_LIEN.sub(lambda m: CORRECTIONS.get(m.group(0), m.group(0)), valeur)
         return NOM_AMONT.sub("Kua", EXTENSION_PAROLE.sub("", valeur))
     if isinstance(valeur, list):
-        return [renommer(v) for v in valeur]
+        return [reecrire(v, corriges) for v in valeur]
     if isinstance(valeur, dict):
-        return {cle: renommer(v) for cle, v in valeur.items()}
+        return {cle: reecrire(v, corriges) for cle, v in valeur.items()}
     return valeur
 
 
@@ -85,9 +116,12 @@ def controler(dossier):
         if not fichier.is_file():
             ecarts.append(f"{chemin} absent")
             continue
-        restes = sum(1 for v in valeurs(json.loads(fichier.read_text(encoding="utf-8")).get("contents")) if NOM_AMONT.search(v))
+        lues = list(valeurs(json.loads(fichier.read_text(encoding="utf-8")).get("contents")))
+        restes = sum(1 for v in lues if NOM_AMONT.search(v))
         if restes:
             ecarts.append(f"{chemin} : {restes} valeur(s) avec le nom de l'amont")
+        for texte in sorted({t for v in lues for t in a_corriger(v)}):
+            ecarts.append(f"{chemin} : lien « {texte} » non corrigé")
     if any(NOM_AMONT.search(v) for v in valeurs({k: manifeste.get(k) for k in ("displayName", "description")})):
         ecarts.append("package.json : nom de l'amont affiché")
     for ecart in ecarts:
@@ -126,10 +160,15 @@ def reprendre():
         "categories": ["Language Packs"],
         "contributes": {"localizations": [francais]},
     })
+    corriges = set()
     for _, chemin in fichiers:
         contenu = json.loads(bruts[chemin])
-        contenu["contents"] = renommer(contenu["contents"])
+        contenu["contents"] = reecrire(contenu["contents"], corriges)
         ecrire_json(SORTIE / chemin, contenu)
+    perimees = sorted(set(CORRECTIONS) - corriges)
+    if perimees:
+        print(f"corrections qui ne trouvent plus rien : {', '.join(perimees)}", file=sys.stderr)
+        return 1
     return controler(SORTIE)
 
 

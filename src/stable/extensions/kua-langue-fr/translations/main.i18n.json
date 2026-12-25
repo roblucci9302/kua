@@ -19151,7 +19151,7 @@
 			"chat.sessionType.signInLink": "[Connexion](command:workbench.action.chat.triggerSetup)",
 			"chat.sessionType.signInMobile": "Nécessite une connexion",
 			"chat.sessionType.upgradeHover": "[Mise à niveau vers GitHub Copilot Pro](command :workbench.action.chat.upgradePlan) pour utiliser cet agent.",
-			"chat.sessionType.upgradeLink": "[Upgrade](command:workbench.action.chat.upgradePlan)",
+			"chat.sessionType.upgradeLink": "[Changer d'offre](command:workbench.action.chat.upgradePlan)",
 			"chat.sessionType.upgradeMobile": "Nécessite GitHub Copilot Pro"
 		},
 		"vs/workbench/contrib/chat/browser/agentSessionsConfiguration": {
@@ -22789,7 +22789,7 @@
 			"terminalCommandPasteWarning": "Le texte collé commence par « {0} », ce qui exécutera le message comme une commande de terminal lors de son envoi. Coller quand même ?"
 		},
 		"vs/workbench/contrib/chat/browser/chatTipCatalog": {
-			"tip.agentsWindow": "Travaillez simultanément sur plusieurs projets dans la [Agents window](command:{0} « Ouvrir la fenêtre Agents »).",
+			"tip.agentsWindow": "Travaillez simultanément sur plusieurs projets dans la [fenêtre Agents](command:{0} « Ouvrir la fenêtre Agents »).",
 			"tip.attachFiles": "Référencez des fichiers ou des dossiers à l'aide du symbole # pour fournir à l'assistant davantage de contexte sur la tâche.",
 			"tip.autoAcceptDelay": "Configurez [{0}](command:workbench.action.openSettings?%5B%22chat.editing.autoAcceptDelay%22%5D « Ouvrir les paramètres ») pour accepter automatiquement les modifications de l’agent après un court compte à rebours.",
 			"tip.automate": "Utilisez `/automate` pour que l’agent vous guide dans la transformation d’une tâche en automatisation récurrente.",
@@ -25279,7 +25279,7 @@
 			"chat.modelPicker.updateDescription": "Mettre à jour Kua",
 			"chat.modelPicker.upgradeHover": "[Mettre à niveau vers GitHub Copilot Pro](command:workbench.action.chat.upgradePlan \" \") pour utiliser les meilleurs modèles.",
 			"chat.modelPicker.upgradeHoverProPlus": "[Mettre à niveau vers GitHub Copilot Pro+](command:workbench.action.chat.upgradePlan \" \") pour utiliser les meilleurs modèles.",
-			"chat.modelPicker.upgradeLink": "[Upgrade](command:workbench.action.chat.upgradePlan \" \")",
+			"chat.modelPicker.upgradeLink": "[Changer d'offre](command:workbench.action.chat.upgradePlan \" \")",
 			"chat.promo.discount": "{0} % de remise"
 		},
 		"vs/workbench/contrib/chat/browser/widget/input/modelPicker/modelPickerItems": {
@@ -35171,7 +35171,7 @@
 			"TaskDefinition.description": "Type de tâche réel. Notez que les types commençant par '$' sont réservés à un usage interne.",
 			"TaskDefinition.properties": "Propriétés supplémentaires du type de tâche",
 			"TaskDefinition.required": "Les noms des propriétés de l’objet `properties` qui doivent être fournis pour qu’une tâche de ce type soit considérée comme une correspondance. Utilisé par Kua pour associer une entrée `tasks.json` à un fournisseur de tâches inscrit.",
-			"TaskDefinition.when": "Condition qui doit être true pour activer ce type de tâche. Utilisez 'shellExecutionSupported', 'processExecutionSupported' et 'customExecutionSupported' le cas échéant pour cette définition de tâche. Pour plus d’informations, consultez le [API documentation](https://code.visualstudio.com/api/extension-guides/task-provider#when-clause).",
+			"TaskDefinition.when": "Condition qui doit être true pour activer ce type de tâche. Utilisez 'shellExecutionSupported', 'processExecutionSupported' et 'customExecutionSupported' le cas échéant pour cette définition de tâche. Pour plus d’informations, consultez le [Documentation de l'API](https://code.visualstudio.com/api/extension-guides/task-provider#when-clause).",
 			"TaskDefinitionExtPoint": "Ajoute des types de tâche",
 			"TaskTypeConfiguration.noType": "La propriété 'taskType' obligatoire est manquante dans la configuration du type de tâche"
 		},

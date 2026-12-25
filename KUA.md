@@ -35,7 +35,9 @@ Ajouté :
 - `src/stable/extensions/kua-langue-fr/` : extension intégrée « Français pour Kua », les
   traductions françaises de `microsoft/vscode-loc` (MIT, `LICENSE.md` conservée) au commit
   `08d3d9bcc308ad3acbc578ddbf13a5e0e25567ce` ; dans les valeurs, « Visual Studio Code » et
-  « VS Code » deviennent « Kua ». Fichiers produits par `kua/reprendre_traductions.py` (commit et
+  « VS Code » deviennent « Kua », et la table `CORRECTIONS` du script traduit les textes de liens
+  (boutons des vues vides, dont « Initialize Repository ») que l'amont laisse en anglais, sans
+  toucher au lien. Fichiers produits par `kua/reprendre_traductions.py` (commit et
   empreinte SHA-256 épinglés) : ne pas les modifier à la main. `kua-macos.yml` contrôle
   l'extension dans l'application construite. À chaque mise à jour de VS Code, choisir le commit
   des traductions, changer `COMMIT` puis `EMPREINTE` et relancer le script.
