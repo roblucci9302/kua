@@ -46,11 +46,15 @@ Ajouté :
 - `patches/user/kua-langue.patch` : le français dès le premier lancement
   (`src/vs/base/node/nls.ts`). VS Code n'applique une langue que si
   `<userData>/languagepacks.json` la nomme, ce qui n'arrive qu'après un premier lancement, avec
-  des chemins absolus. Quand la langue demandée est le français et que ce fichier ne désigne
-  aucun paquet utilisable (absent, ou application déplacée), l'entrée de l'extension intégrée y
-  est écrite avec les chemins actuels et la même empreinte que `NativeLanguagePackService`
-  (id puis version), et `tcf.json` est réécrit. Autre langue : rien n'est changé. La coque
-  (`kuaCoque.ts`, question d'approbation) suit la langue de l'éditeur.
+  des chemins absolus. Quand la langue demandée est le français, l'entrée de l'extension intégrée
+  est écrite avec les chemins actuels et la même empreinte que `NativeLanguagePackService` (id puis
+  version) dans deux cas : aucun paquet utilisable (fichier absent, chemin disparu) ; ou une entrée
+  qui ne vient que de `kua.kua-langue-fr` et désigne une autre application que celle en cours
+  (application copiée, l'ancienne place existant encore). Un autre paquet français installé reste
+  respecté. `tcf.json`, que VS Code ne réécrit pas quand les messages sont en cache (les textes des
+  extensions en viennent), est réécrit dès qu'il diffère. Autre langue : rien n'est changé ; tout
+  échec de lecture ou d'écriture laisse Kua s'ouvrir, en anglais au pire. La coque (`kuaCoque.ts`,
+  question d'approbation) suit la langue de l'éditeur.
 - `patches/user/kua-themes.patch` : les thèmes par défaut (`ThemeSettingDefaults`) deviennent
   « Kua clair » et « Kua sombre », `workbench.colorTheme` vaut « Kua clair » sur le bureau aussi
   (VS Code y met le sombre), et le premier affichage avant le chargement du thème est clair
