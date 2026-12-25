@@ -32,6 +32,9 @@ Ajouté :
   `prepare_vscode.sh` de l'amont, et la construction empaquette toute extension
   `extensions/*/package.json`. Les fichiers `themes/*.json` sont produits par
   `design/tokens/generer.mjs` du projet Kua depuis ses jetons : ne pas les modifier ici.
+- `src/stable/src/vs/workbench/browser/parts/editor/media/letterpress-{light,dark,hcDark,hcLight}.svg` :
+  le dessin de fond de l'éditeur vide est le signe de Kua (celui de `kua-{light,dark}.svg` de l'agent) en
+  aplat, part commune évidée, dans les tons et le cadre du corail de VSCodium qu'il remplace.
 - `src/stable/extensions/kua-langue-fr/` : extension intégrée « Français pour Kua », les
   traductions françaises de `microsoft/vscode-loc` (MIT, `LICENSE.md` conservée) au commit
   `08d3d9bcc308ad3acbc578ddbf13a5e0e25567ce` ; dans les valeurs, « Visual Studio Code » et
