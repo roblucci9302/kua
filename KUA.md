@@ -39,6 +39,8 @@ Ajouté :
   empreinte SHA-256 épinglés) : ne pas les modifier à la main. `kua-macos.yml` contrôle
   l'extension dans l'application construite. À chaque mise à jour de VS Code, choisir le commit
   des traductions, changer `COMMIT` puis `EMPREINTE` et relancer le script.
+  La règle `VSCode*` du `.gitignore` de l'amont écarte aussi les `vscode.*.i18n.json` sur macOS :
+  les ajouter par `git add -f src/stable/extensions/kua-langue-fr`.
 - `patches/user/kua-langue.patch` : le français dès le premier lancement
   (`src/vs/base/node/nls.ts`). VS Code n'applique une langue que si
   `<userData>/languagepacks.json` la nomme, ce qui n'arrive qu'après un premier lancement, avec
