@@ -22,7 +22,7 @@
 			"SVGs are not a valid image source.": "Les SVG ne sont pas une source d'images valide.",
 			"This activation event can be removed as VS Code generates these automatically from your package.json contribution declarations.": "Cet événement d’activation peut être supprimé, car Kua les génère automatiquement à partir de vos déclarations de contribution package.json.",
 			"This activation event cannot be explicitly listed by your extension.": "Cet événement d’activation ne peut pas être répertorié explicitement par votre extension.",
-			"This proposal cannot be used because for this extension the product defines a fixed set of API proposals. You can test your extension but before publishing you MUST reach out to the VS Code team.": "Impossible d’utiliser cette proposition, car pour cette extension, le produit définit un ensemble fixe de propositions d’API. Vous pouvez tester votre extension, mais avant de publier, vous DEVEZ contacter l’équipe Kua.",
+			"This proposal cannot be used because for this extension the product defines a fixed set of API proposals. You can test your extension but before publishing you MUST reach out to the VS Code team.": "Impossible d’utiliser cette proposition, car pour cette extension, le produit définit un ensemble fixe de propositions d’API. Vous pouvez tester votre extension, mais avant de publier, vous DEVEZ contacter l’équipe de VS Code, chez Microsoft.",
 			"Using '*' activation is usually a bad idea as it impacts performance.": "L’utilisation de l’activation « * » est généralement une mauvaise idée, car elle affecte les performances."
 		},
 		"package": {
