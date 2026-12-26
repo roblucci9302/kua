@@ -29,6 +29,9 @@ export function kuaLibelleOngletLateral(idConteneur: string): string | undefined
 /** Conteneur de l'agent (`viewsContainers.secondarySidebar` de l'extension intégrée). */
 export const KUA_CONTENEUR_AGENT = 'workbench.view.extension.kilo-code-ActivityBar';
 
+/** La page de l'agent, dans ce conteneur. */
+export const KUA_VUE_AGENT = 'kilo-code.SidebarProvider';
+
 /** Conteneur qui dit, dans un dossier non approuvé, pourquoi l'agent est éteint (extension intégrée kua.dossier). */
 export const KUA_CONTENEUR_DOSSIER = 'workbench.view.extension.kua-dossier';
 

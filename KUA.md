@@ -116,6 +116,16 @@ Ajouté :
   `browser/layout.ts` ; import du module `contrib/kua` à la fin de
   `workbench.desktop.main.ts`. Les essais de `font.test.ts` de VSCodium ne changent pas :
   `font.ts` n'est pas touché.
+- `patches/user/kua-typescript-apres-agent.patch` : au lancement, les serveurs TypeScript prenaient
+  le processeur à l'agent. L'extension intégrée de TypeScript attend pour les lancer que la page de
+  l'agent soit prête (`extensions/typescript-language-features/src/extension.ts`, argument
+  `onActivate` de `lazilyActivateClient`). L'attente est dans
+  `src/stable/extensions/typescript-language-features/src/kuaAttente.ts` (10 secondes au plus,
+  aucune si la commande manque ou échoue). L'atelier répond (`kua.contribution.ts`, commande
+  `_kua.attendreAgentPret`) au « webviewReady » de la vue `kilo-code.SidebarProvider`, et tout de
+  suite quand il n'y a rien à attendre : éditeur sans agent, dossier non approuvé, barre secondaire
+  fermée, agent déplacé, autre conteneur choisi.
+- `kua/essais/` : essais joués par `kua-macos.yml` avant la construction (`node --test`).
 - `KUA.md` : ce fichier.
 
 Modifié (chaque endroit porte un commentaire `kua_change`) :
