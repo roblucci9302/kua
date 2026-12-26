@@ -5,16 +5,14 @@
 // La coque de Kua (§ 3 du design system) au premier lancement, sans réglage de l'utilisateur :
 // réglages par défaut (polices Geist comprises), agent ouvert à droite, hauteurs et polices
 // CSS (media/kua.css). Les constantes sont dans workbench/common/kuaCoque.ts. Importé par
-// workbench.desktop.main.ts. Dit aussi quand la page de l'agent est prête (_kua.attendreAgentPret).
+// workbench.desktop.main.ts.
 
 import './media/kua.css';
 import { mainWindow } from '../../../../base/browser/window.js';
 import { Codicon } from '../../../../base/common/codicons.js';
 import { onUnexpectedError } from '../../../../base/common/errors.js';
-import { DeferredPromise } from '../../../../base/common/async.js';
-import { Event } from '../../../../base/common/event.js';
 import { FontMeasurements } from '../../../../editor/browser/config/fontMeasurements.js';
-import { Disposable, DisposableStore, MutableDisposable } from '../../../../base/common/lifecycle.js';
+import { Disposable } from '../../../../base/common/lifecycle.js';
 import { Extensions as ConfigurationExtensions, IConfigurationRegistry } from '../../../../platform/configuration/common/configurationRegistry.js';
 import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
@@ -25,11 +23,9 @@ import { IStorageService, StorageScope } from '../../../../platform/storage/comm
 import { IWorkspaceContextService, WorkbenchState } from '../../../../platform/workspace/common/workspace.js';
 import { IWorkspaceTrustManagementService } from '../../../../platform/workspace/common/workspaceTrust.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
-import { KUA_COMMANDE_APPROUVER_DOSSIER, KUA_CONTENEUR_AGENT, KUA_CONTENEUR_DOSSIER, KUA_EN_FRANCAIS, KUA_VUE_AGENT } from '../../../common/kuaCoque.js';
+import { KUA_COMMANDE_APPROUVER_DOSSIER, KUA_CONTENEUR_AGENT, KUA_CONTENEUR_DOSSIER, KUA_EN_FRANCAIS } from '../../../common/kuaCoque.js';
 import { IViewDescriptorService, ViewContainer, ViewContainerLocation } from '../../../common/views.js';
 import { IExtensionService } from '../../../services/extensions/common/extensions.js';
-import { IViewsService } from '../../../services/views/common/viewsService.js';
-import { IWebviewService } from '../../webview/browser/webview.js';
 import { IWorkbenchLayoutService, Parts } from '../../../services/layout/browser/layoutService.js';
 import { IPaneCompositePartService } from '../../../services/panecomposite/browser/panecomposite.js';
 
@@ -144,89 +140,12 @@ class KuaAgentADroiteContribution extends Disposable implements IWorkbenchContri
 	}
 
 	private estVide(idConteneur: string): boolean {
-		return conteneurVide(this.viewDescriptorService, idConteneur);
+		const conteneur = this.viewDescriptorService.getViewContainerById(idConteneur);
+		return !conteneur || this.viewDescriptorService.getViewContainerModel(conteneur).activeViewDescriptors.length === 0;
 	}
-}
-
-function conteneurVide(viewDescriptorService: IViewDescriptorService, idConteneur: string): boolean {
-	const conteneur = viewDescriptorService.getViewContainerById(idConteneur);
-	return !conteneur || viewDescriptorService.getViewContainerModel(conteneur).activeViewDescriptors.length === 0;
 }
 
 registerWorkbenchContribution2(KuaAgentADroiteContribution.ID, KuaAgentADroiteContribution, WorkbenchPhase.AfterRestored);
-
-/** La page de l'agent a dit qu'elle est prête à recevoir (« webviewReady ») : son champ de saisie est à l'écran. */
-const agentPret = new DeferredPromise<void>();
-
-/**
- * Écoute la page de l'agent dès sa création. Créée avant la restauration de la fenêtre (BlockRestore) : au deuxième
- * lancement, la barre secondaire rouvre l'agent d'elle-même, et son « webviewReady » ne doit pas passer inaperçu.
- */
-class KuaAgentPretContribution extends Disposable implements IWorkbenchContribution {
-
-	static readonly ID = 'workbench.contrib.kuaAgentPret';
-
-	private readonly ecoute = this._register(new MutableDisposable());
-
-	constructor(
-		@IViewsService viewsService: IViewsService,
-		@IWebviewService webviewService: IWebviewService,
-	) {
-		super();
-
-		this._register(viewsService.onDidChangeViewVisibility(({ id, visible }) => {
-			if (id !== KUA_VUE_AGENT || !visible) {
-				return;
-			}
-			const page = [...webviewService.webviews].find(webview => webview.providedViewType === KUA_VUE_AGENT);
-			this.ecoute.value = page?.onMessage(({ message }) => {
-				if (message?.type === 'webviewReady') {
-					agentPret.complete();
-					this.dispose();
-				}
-			});
-		}));
-	}
-}
-
-registerWorkbenchContribution2(KuaAgentPretContribution.ID, KuaAgentPretContribution, WorkbenchPhase.BlockRestore);
-
-/**
- * Attendue par les serveurs TypeScript au lancement (patches/user/kua-typescript-apres-agent.patch), pour laisser le
- * processeur à l'agent. Répond quand sa page est prête, et tout de suite quand il n'y a rien à attendre : dossier non
- * approuvé, barre secondaire fermée, pas d'agent (ou déplacé), autre conteneur choisi. L'appelant borne l'attente.
- */
-CommandsRegistry.registerCommand('_kua.attendreAgentPret', async accessor => {
-	const trustService = accessor.get(IWorkspaceTrustManagementService);
-	const layoutService = accessor.get(IWorkbenchLayoutService);
-	const viewDescriptorService = accessor.get(IViewDescriptorService);
-	const paneCompositeService = accessor.get(IPaneCompositePartService);
-
-	await trustService.workspaceTrustInitialized;
-	const agent = viewDescriptorService.getViewContainerById(KUA_CONTENEUR_AGENT);
-	if (!trustService.isWorkspaceTrusted() || !layoutService.isVisible(Parts.AUXILIARYBAR_PART)
-		|| !agent || viewDescriptorService.getViewContainerLocation(agent) !== ViewContainerLocation.AuxiliaryBar) {
-		return;
-	}
-	const actif = paneCompositeService.getActivePaneComposite(ViewContainerLocation.AuxiliaryBar)?.getId();
-	if (actif && actif !== agent.id && !conteneurVide(viewDescriptorService, actif)) {
-		return;
-	}
-
-	// Fermer la barre ou passer à autre chose met fin à l'attente.
-	const attente = new DisposableStore();
-	try {
-		await Promise.race([
-			agentPret.p,
-			Event.toPromise(Event.filter(layoutService.onDidChangePartVisibility,
-				() => !layoutService.isVisible(Parts.AUXILIARYBAR_PART), attente), attente),
-			Event.toPromise(Event.filter(paneCompositeService.onDidPaneCompositeOpen,
-				e => e.viewContainerLocation === ViewContainerLocation.AuxiliaryBar && e.composite.getId() !== agent.id, attente), attente),
-		]);
-	} finally {
-		attente.dispose();
-	}
-});
 
 /**
  * Le bouton de l'explication (extension intégrée kua.dossier) : demande une fois à la personne, puis approuve le
