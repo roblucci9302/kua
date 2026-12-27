@@ -1,13 +1,22 @@
 name: Kua - macOS x64
 
 # Construction a la demande uniquement : ni planification, ni push.
+# Appelee par kua-editeur.yml de roblucci9302/kua-agent (workflow_call), qui obtient des Mac quand
+# ce depot-ci n'en obtient aucun : la recette reste ici, en un seul exemplaire.
 on:
   workflow_dispatch: {}
+  workflow_call:
+    inputs:
+      commit:
+        description: "Commit de roblucci9302/kua a construire (40 caracteres)"
+        required: true
+        type: string
 
 env:
   APP_NAME: Kua
   BINARY_NAME: kua
-  GH_REPO_PATH: ${{ github.repository }}
+  # en dur : appelee d'un autre depot, github.repository serait celui-la
+  GH_REPO_PATH: roblucci9302/kua
   ORG_NAME: Kua
   OS_NAME: osx
   VSCODE_ARCH: x64
@@ -34,7 +43,21 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          repository: roblucci9302/kua
+          ref: ${{ inputs.commit || github.sha }}
           persist-credentials: false
+
+      # Un nom de branche construirait autre chose que ce que le run annonce.
+      - name: Verifier le commit construit
+        env:
+          COMMIT: ${{ inputs.commit || github.sha }}
+        run: |
+          LU="$( git rev-parse HEAD )"
+          echo "Commit construit : ${LU}"
+          if [[ "${LU}" != "${COMMIT}" ]]; then
+            echo "::error::Commit complet attendu (40 caracteres), recu : ${COMMIT}"
+            exit 1
+          fi
 
       - name: Setup Node.js environment
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0

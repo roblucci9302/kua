@@ -8,7 +8,9 @@ VS Code. La branche `kua` suit la branche `master` de VSCodium et n'y ajoute que
 
 Ajouté :
 
-- `.github/workflows/kua-macos.yml` : la seule automatisation du dépôt (lancement à la main).
+- `.github/workflows/kua-macos.yml` : la seule automatisation du dépôt (lancement à la main, ou appel
+  par `kua-editeur.yml` du dépôt de l'agent avec un commit complet : depuis le 27/12/2026, GitHub ne
+  donne plus de Mac à ce dépôt).
 - `kua/product.json` : noms et identifiants de Kua, fusionnés par-dessus ceux de VSCodium. Il
   coupe aussi les services de Microsoft et de GitHub nommés dans `product.json` : les adresses
   de `defaultChatAgent` (`*Url`, Copilot) vont vers l'adresse morte `http://127.0.0.1:9`, la
@@ -148,8 +150,8 @@ Le workflow ne se lance qu'à la main, et GitHub ne le propose que s'il existe s
 par défaut du dépôt : `kua` doit donc être la branche par défaut.
 
 ```bash
-gh workflow run kua-macos.yml --ref kua
-gh run watch "$(gh run list --workflow kua-macos.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
+gh workflow run kua-editeur.yml -R roblucci9302/kua-agent --ref kua -f commit=<commit complet>   # voie normale
+gh workflow run kua-macos.yml --ref kua   # si GitHub redonne des Mac à ce dépôt
 ```
 
 Le run construit l'application macOS x64 (`Kua.app`), la signe ad hoc, la dépose en artefact
