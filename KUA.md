@@ -85,7 +85,8 @@ Ajouté :
   `workbench.welcomePage.extraAnnouncements` `false`. Une fois les extensions enregistrées, ouvre
   le conteneur de l'agent dans la barre secondaire si l'espace de travail est neuf ou si le
   conteneur actif est vide (le Chat de VS Code, coupé), sauf si l'utilisateur a fermé cette
-  barre. Dans un dossier non approuvé, où l'agent n'est pas enregistré, ouvre l'explication à sa
+  barre. Dans un espace neuf, elle s'ouvre même cachée : VS Code la cache seul quand il l'a vue vide avant
+  l'agent, par exemple en ouvrant un autre dossier dans la même fenêtre. Dans un dossier non approuvé, où l'agent n'est pas enregistré, ouvre l'explication à sa
   place, puis l'agent quand l'approbation l'enregistre. Commande `kua.approuverDossier` : une question
   courte qui nomme le dossier, puis son approbation ; rien sans réponse d'une personne. Un espace de travail à
   plusieurs dossiers garde la page de VS Code. `media/kua.css` : les hauteurs CSS correspondantes (mêmes valeurs que `kuaCoque.ts`).

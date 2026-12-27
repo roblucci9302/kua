@@ -74,7 +74,9 @@ mainWindow.document.fonts.load(`13px ${KUA_POLICE_CODE}`).then(polices => {
  * conteneur de l'agent : sur un espace de travail neuf, ou si le conteneur actif est vide.
  * Dans un dossier non approuvé, l'agent n'est pas enregistré : ouvre l'explication à sa place, puis
  * l'agent quand l'approbation l'enregistre, sans relancer la fenêtre.
- * Ne fait rien si l'utilisateur a fermé la barre secondaire.
+ * Ne fait rien si l'utilisateur a fermé la barre secondaire. Dans un espace neuf, il n'a pas pu : VS Code la cache de lui-même
+ * quand il l'a vue vide avant l'arrivée de l'agent (`AUXILIARYBAR_EMPTY` de layout.ts), et l'agent s'ouvre quand même, sauf
+ * si l'utilisateur a réglé `workbench.secondarySideBar.defaultVisibility` autrement.
  */
 class KuaAgentADroiteContribution extends Disposable implements IWorkbenchContribution {
 
@@ -87,6 +89,7 @@ class KuaAgentADroiteContribution extends Disposable implements IWorkbenchContri
 		@IViewDescriptorService private readonly viewDescriptorService: IViewDescriptorService,
 		@IStorageService private readonly storageService: IStorageService,
 		@IWorkspaceTrustManagementService private readonly trustService: IWorkspaceTrustManagementService,
+		@IConfigurationService private readonly configurationService: IConfigurationService,
 	) {
 		super();
 
@@ -110,7 +113,7 @@ class KuaAgentADroiteContribution extends Disposable implements IWorkbenchContri
 	}
 
 	private async ouvrir(espaceNeuf: boolean): Promise<void> {
-		if (!this.layoutService.isVisible(Parts.AUXILIARYBAR_PART)) {
+		if (!this.layoutService.isVisible(Parts.AUXILIARYBAR_PART) && !(espaceNeuf && this.barreVoulue())) {
 			return;
 		}
 
@@ -129,6 +132,10 @@ class KuaAgentADroiteContribution extends Disposable implements IWorkbenchContri
 		}
 
 		await this.paneCompositeService.openPaneComposite(conteneur.id, ViewContainerLocation.AuxiliaryBar, false);
+	}
+
+	private barreVoulue(): boolean {
+		return this.configurationService.getValue<string>('workbench.secondarySideBar.defaultVisibility') === 'visible';
 	}
 
 	private conteneurVoulu(): ViewContainer | null {
