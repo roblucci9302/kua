@@ -166,9 +166,11 @@ Récupérer l'application : **jamais `gh run download`**, qui perd les liens sym
 l'application. Prendre l'archive brute par l'API et la décompresser avec `ditto` :
 
 ```bash
+# dépôt du run : roblucci9302/kua-agent (voie normale) ou roblucci9302/kua
+DEPOT=roblucci9302/kua-agent
 # le run dépose aussi `controle-editeur` : choisir l'artefact par son nom
-ID=$(gh api repos/{owner}/{repo}/actions/runs/<identifiant du run>/artifacts --jq '.artifacts[] | select(.name | startswith("Kua-darwin-x64")) | .id')
-gh api repos/{owner}/{repo}/actions/artifacts/$ID/zip > Kua-darwin-x64.zip
+ID=$(gh api repos/$DEPOT/actions/runs/<identifiant du run>/artifacts --jq '.artifacts[] | select(.name | startswith("Kua-darwin-x64")) | .id')
+gh api repos/$DEPOT/actions/artifacts/$ID/zip > Kua-darwin-x64.zip
 ditto -x -k Kua-darwin-x64.zip . && codesign --verify --deep Kua.app
 ```
 

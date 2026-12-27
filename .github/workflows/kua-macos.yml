@@ -45,9 +45,11 @@ jobs:
         with:
           repository: roblucci9302/kua
           ref: ${{ inputs.commit || github.sha }}
+          fetch-depth: 0 # toutes les branches, pour le controle suivant
           persist-credentials: false
 
-      # Un nom de branche construirait autre chose que ce que le run annonce.
+      # Un nom de branche construirait autre chose que ce que le run annonce ; et GitHub sert aussi, par
+      # ce depot, les commits de ses copies : seul un commit d'une de nos branches est accepte.
       - name: Verifier le commit construit
         env:
           COMMIT: ${{ inputs.commit || github.sha }}
@@ -58,6 +60,12 @@ jobs:
             echo "::error::Commit complet attendu (40 caracteres), recu : ${COMMIT}"
             exit 1
           fi
+          BRANCHES="$( git branch -r --contains "${LU}" )"
+          if [[ -z "${BRANCHES}" ]]; then
+            echo "::error::${LU} n'est sur aucune branche de roblucci9302/kua"
+            exit 1
+          fi
+          echo "Porte par : ${BRANCHES}"
 
       - name: Setup Node.js environment
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
